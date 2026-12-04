@@ -38,7 +38,7 @@ extension Apti {
         public init(appsFlyerConversionData data: [AnyHashable: Any]) {
             var scalars: [String: AttributeValue] = [:]
             for (key, value) in data {
-                guard let name = key.base as? String, let scalar = Self.scalar(value) else { continue }
+                guard let name = key.base as? String, let scalar = Apti.AttributeValue(scalar: value) else { continue }
                 scalars[name] = scalar
             }
 
@@ -70,18 +70,36 @@ extension Apti.Attribution {
             }
         }
 
+        return Self.fitted(payload)
+    }
+
+    /// SHA-256 hex of the payload as sorted-key JSON: equal content, equal hash.
+    func contentHash() -> String {
+        Self.contentHash(of: wirePayload())
+    }
+
+    /// The server's fixed keys of the `attribution` object.
+    static let fixedKeys: Set<String> = ["source", "network", "campaign", "campaign_id"]
+
+    /// `payload` cut to 16 KB by dropping keys from the end of the alphabet,
+    /// never a fixed key nor one `isKept` holds on to.
+    static func fitted(
+        _ payload: [String: Apti.AttributeValue],
+        keeping isKept: (String) -> Bool = { _ in false }
+    ) -> [String: Apti.AttributeValue] {
+        var payload = payload
         var droppable = payload.keys
-            .filter { key in !fixed.contains { $0.0 == key } }
+            .filter { !fixedKeys.contains($0) && !isKept($0) }
             .sorted(by: >)
-        while Self.encodedSize(payload) > ProfileLimits.maxAttributionBytes, !droppable.isEmpty {
+        while encodedSize(payload) > ProfileLimits.maxAttributionBytes, !droppable.isEmpty {
             payload.removeValue(forKey: droppable.removeFirst())
         }
         return payload
     }
 
-    /// SHA-256 hex of the payload as sorted-key JSON: equal content, equal hash.
-    func contentHash() -> String {
-        let data = Self.sortedJSON(wirePayload()) ?? Data()
+    /// SHA-256 hex of a payload as sorted-key JSON: equal content, equal hash.
+    static func contentHash(of payload: [String: Apti.AttributeValue]) -> String {
+        let data = sortedJSON(payload) ?? Data()
         return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 }
@@ -93,22 +111,6 @@ private extension Apti.Attribution {
     }
 
     static let appsFlyerMappedKeys: Set<String> = ["media_source", "campaign", "campaign_id"]
-
-    static func scalar(_ value: Any) -> Apti.AttributeValue? {
-        if let string = value as? String {
-            return .string(string)
-        }
-        guard let number = value as? NSNumber else { return nil }
-        if CFGetTypeID(number) == CFBooleanGetTypeID() {
-            return .bool(number.boolValue)
-        }
-        let type = String(cString: number.objCType)
-        if type == "d" || type == "f" {
-            let double = number.doubleValue
-            return double.isFinite ? .double(double) : nil
-        }
-        return .int(number.intValue)
-    }
 
     static func text(_ value: Apti.AttributeValue) -> String? {
         switch value {

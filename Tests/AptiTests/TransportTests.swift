@@ -94,7 +94,7 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
         #expect(request.url?.absoluteString == "https://example.test/v1/profiles/\(profileId)")
         #expect(request.value(forHTTPHeaderField: "Authorization") == "Api-Key pub_test_0123")
         #expect(request.value(forHTTPHeaderField: "X-Apti-Profile-Id") == profileId)
-        #expect(request.value(forHTTPHeaderField: "X-Apti-Sdk-Version") == "0.1.0")
+        #expect(request.value(forHTTPHeaderField: "X-Apti-Sdk-Version") == "0.2.0")
         #expect(request.value(forHTTPHeaderField: "X-Apti-App-Version") == "1.4.2")
         #expect(request.value(forHTTPHeaderField: "X-Apti-Platform") == "ios")
         #expect(request.value(forHTTPHeaderField: "X-Apti-Environment") == "sandbox")

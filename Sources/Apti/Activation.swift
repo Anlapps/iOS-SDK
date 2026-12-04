@@ -209,6 +209,7 @@ private extension Activation {
             device: SystemDeviceFacts(),
             install: SystemInstallFacts(),
             adServices: SystemAdServicesToken(),
+            appleAds: AppleAdsAttributionAPI(),
             sleep: { seconds in
                 try? await Task.sleep(nanoseconds: UInt64(max(seconds, 0) * 1_000_000_000))
             },

@@ -115,6 +115,22 @@ final class FakeAdServices: AdServicesTokenProviding, Sendable {
     }
 }
 
+/// Answers Apple Ads lookups from a script; `.unavailable` once the script runs out.
+actor FakeAppleAds: AppleAdsAttributionFetching {
+    var answers: [AppleAdsAnswer]
+    /// The token of every lookup, in order.
+    var tokens: [String] = []
+
+    init(_ answers: [AppleAdsAnswer] = []) {
+        self.answers = answers
+    }
+
+    func attribution(for token: String) async -> AppleAdsAnswer {
+        tokens.append(token)
+        return answers.isEmpty ? .unavailable : answers.removeFirst()
+    }
+}
+
 /// A clock that moves only when the engine sleeps, and remembers every pause.
 final class TestClock: Sendable {
     struct Reading: Sendable {
@@ -157,7 +173,8 @@ func makeEngine(
     now: Date = testNow,
     clock: TestClock? = nil,
     random: Double = 1,
-    retryInterval: TimeInterval? = nil
+    retryInterval: TimeInterval? = nil,
+    appleAds: FakeAppleAds = FakeAppleAds()
 ) -> Engine {
     Engine(
         configuration: configuration,
@@ -169,6 +186,7 @@ func makeEngine(
             device: FixedDeviceFacts(),
             install: install,
             adServices: adServices,
+            appleAds: appleAds,
             sleep: { seconds in clock?.advance(seconds) },
             now: { clock?.now ?? now },
             makeUUID: { UUID() },

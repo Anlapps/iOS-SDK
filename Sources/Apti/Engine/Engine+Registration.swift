@@ -26,13 +26,24 @@ extension Engine {
         scheduleRegistration()
     }
 
-    /// Records attribution to send unless the server already has this exact content.
+    /// Keeps the app's attribution and sends it, with Apple's fields once Apple
+    /// answered, unless the server already has this exact content.
     func updateAttribution(_ attribution: Apti.Attribution) async {
-        let hash = attribution.contentHash()
+        let payload = attribution.wirePayload()
+        if state.appAttribution != payload {
+            state.appAttribution = payload
+            save()
+        }
+        queueAttribution(AppleAdsAttribution.compose(app: payload, appleAds: appleAdsFields))
+    }
+
+    /// Records `payload` as the `attribution` to send unless the server already has this exact content.
+    func queueAttribution(_ payload: [String: Apti.AttributeValue]) {
+        let hash = Apti.Attribution.contentHash(of: payload)
         if state.pending.attribution == nil, hash == state.deliveredAttributionHash { return }
         if state.pending.attribution != nil, hash == state.pending.attributionHash { return }
 
-        state.pending.attribution = attribution.wirePayload()
+        state.pending.attribution = payload
         state.pending.attributionHash = hash
         save()
         scheduleRegistration()
@@ -62,7 +73,7 @@ extension Engine {
 
         var sentToken: String?
         if configuration.collectsAppleSearchAdsToken, !state.asaTokenDelivered {
-            sentToken = await dependencies.adServices.token()
+            sentToken = await appleAdsToken()
             body.asaToken = sentToken
         }
 

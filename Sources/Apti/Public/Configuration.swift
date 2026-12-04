@@ -57,7 +57,8 @@ extension Apti {
             return copy
         }
 
-        /// Whether the SDK fetches and sends the Apple Search Ads token. On by default.
+        /// Whether the SDK reads the Apple Search Ads token, sends it, and asks Apple's
+        /// attribution API for the install's Apple Ads record. On by default.
         public func with(appleSearchAdsTokenCollection enabled: Bool) -> Configuration {
             var copy = self
             copy.collectsAppleSearchAdsToken = enabled

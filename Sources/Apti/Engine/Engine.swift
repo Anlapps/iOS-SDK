@@ -8,6 +8,7 @@ struct EngineDependencies: Sendable {
     let device: DeviceFactsProviding
     let install: InstallFactsProviding
     let adServices: AdServicesTokenProviding
+    let appleAds: AppleAdsAttributionFetching
     let sleep: @Sendable (TimeInterval) async -> Void
     let now: @Sendable () -> Date
     let makeUUID: @Sendable () -> UUID
@@ -48,6 +49,10 @@ actor Engine {
     var attemptsThisPass = RetryPolicy.maxAttempts
     var needsSnapshot = false
     var idleWaiters: [CheckedContinuation<Void, Never>] = []
+    /// The AdServices token and when it was read; see `appleAdsToken()`.
+    var cachedAppleAdsToken: (task: Task<String?, Never>, readAt: Date)?
+    /// The running lookup of the install's Apple Ads record.
+    var appleAdsLookup: Task<Void, Never>?
 
     init(configuration: Apti.Configuration, identity: ProfileIdentity, dependencies: EngineDependencies) {
         self.configuration = configuration
@@ -56,15 +61,18 @@ actor Engine {
     }
 
     /// The launch: the state claimed for this profile and key, old reports evicted, then — in the background — a registration,
-    /// the purchase snapshot and the queue. Returns at once, so calls made right
+    /// the purchase snapshot, the queue and the Apple Ads lookup. Returns at once, so calls made right
     /// after it reach the disk without waiting for the network.
     func start() async {
-        state.claim(by: StateOwner(profileId: identity.profileId, apiKey: configuration.apiKey))
+        if state.claim(by: StateOwner(profileId: identity.profileId, apiKey: configuration.apiKey)) {
+            requeueAppleAdsForNewOwner()
+        }
         state.evict(now: dependencies.now())
         save()
         needsRegistration = true
         needsSnapshot = true
         requestFlush()
+        startAppleAdsLookup()
     }
 
     /// Sends what is waiting. A call during a pass makes that pass run once more,
@@ -138,7 +146,7 @@ enum SendOutcome: Sendable {
 
 extension Engine {
     var isBusy: Bool {
-        isFlushing || scheduledRegistration != nil || flushTask != nil || scheduledRetry != nil
+        isFlushing || scheduledRegistration != nil || flushTask != nil || scheduledRetry != nil || appleAdsLookup != nil
     }
 
     func save() {

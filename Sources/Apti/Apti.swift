@@ -9,7 +9,7 @@ import StoreKit
 /// at once; the work runs in the background, survives relaunches and is retried.
 public enum Apti {
     /// Sent as `X-Apti-Sdk-Version`. 0.x: this build renders no flows.
-    public static let sdkVersion = "0.1.0"
+    public static let sdkVersion = "0.2.0"
 
     /// Call first at launch, before `Adapty.activate`. Reads or makes the
     /// profile id, then registers the profile and reports the purchase snapshot

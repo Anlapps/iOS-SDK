@@ -37,6 +37,31 @@ extension Apti {
     }
 }
 
+extension Apti.AttributeValue {
+    /// A string, boolean or number from Foundation or `JSONSerialization`;
+    /// `nil` for anything else (objects, arrays, `NSNull`, dates) and for a
+    /// number that is not finite.
+    init?(scalar value: Any) {
+        if let string = value as? String {
+            self = .string(string)
+            return
+        }
+        guard let number = value as? NSNumber else { return nil }
+        if CFGetTypeID(number) == CFBooleanGetTypeID() {
+            self = .bool(number.boolValue)
+            return
+        }
+        let type = String(cString: number.objCType)
+        if type == "d" || type == "f" {
+            let double = number.doubleValue
+            guard double.isFinite else { return nil }
+            self = .double(double)
+            return
+        }
+        self = .int(number.intValue)
+    }
+}
+
 extension Apti.AttributeValue: ExpressibleByStringLiteral {
     public init(stringLiteral value: String) {
         self = .string(value)

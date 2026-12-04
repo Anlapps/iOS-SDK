@@ -35,6 +35,14 @@ struct PendingProfile: Codable, Sendable, Equatable {
     )
 }
 
+/// What Apple's attribution API answered for this install.
+struct AppleAdsState: Codable, Sendable, Equatable {
+    /// Apple's record as `asa_*` fields; `nil` until Apple answers `200`.
+    var fields: [String: Apti.AttributeValue]?
+    /// Lookups Apple ended with `404` or `400`. The SDK stops asking at `AppleAdsLookup.maxFailedLookups`.
+    var failedLookups: Int
+}
+
 /// Everything the SDK keeps on disk between launches. A successor SDK may read
 /// this file (`state.json`), so its format is versioned by `formatVersion`.
 struct PersistedState: Codable, Sendable, Equatable {
@@ -59,6 +67,11 @@ struct PersistedState: Codable, Sendable, Equatable {
     var reports: [OutboxReport]
     /// Transaction ids the server answered for in this install, oldest first.
     var reportedTransactionIds: [String]
+    /// The app's latest attribution as sent, without Apple's fields. Absent in a
+    /// file written before Apple Ads lookups existed.
+    var appAttribution: [String: Apti.AttributeValue]?
+    /// Absent until Apple's attribution API answered once.
+    var appleAds: AppleAdsState?
 
     /// Drops reports older than 30 days, keeps the 100 newest, and the last 5,000 reported ids.
     mutating func evict(now: Date) {
@@ -75,13 +88,16 @@ struct PersistedState: Codable, Sendable, Equatable {
     /// another profile or API key (a backup restored without the Keychain, a new
     /// key) forgets what that owner had delivered, so the new one gets it all
     /// again. Queued reports stay: each goes under its own profile id.
-    mutating func claim(by owner: StateOwner) {
+    /// Returns whether the file belonged to another owner.
+    @discardableResult
+    mutating func claim(by owner: StateOwner) -> Bool {
         defer { self.owner = owner }
-        guard let previous = self.owner, previous != owner else { return }
+        guard let previous = self.owner, previous != owner else { return false }
         deliveredAttributionHash = nil
         asaTokenDelivered = false
         reportedTransactionIds = []
         pending.customAttributesPending = !pending.customAttributes.isEmpty
+        return true
     }
 
     /// Adds ids the server answered for, without repeats, keeping their order.

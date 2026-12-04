@@ -11,7 +11,7 @@ import Testing
         #expect(configuration.logLevel == .warning)
         #expect(configuration.existingProfileId == nil)
         #expect(configuration.installDate == nil)
-        #expect(Apti.sdkVersion == "0.1.0")
+        #expect(Apti.sdkVersion == "0.2.0")
     }
 
     @Test func configurationWithReturnsCopies() throws {
