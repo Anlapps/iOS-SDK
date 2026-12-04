@@ -1,0 +1,107 @@
+import CryptoKit
+import Foundation
+
+/// Whom the markers in `state.json` belong to: a profile and an API key (its
+/// SHA-256, never the key itself).
+struct StateOwner: Codable, Sendable, Equatable {
+    let profileId: String
+    let apiKeyHash: String
+
+    init(profileId: String, apiKey: String) {
+        self.profileId = profileId
+        self.apiKeyHash = SHA256.hash(data: Data(apiKey.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+/// Profile fields the app set that the server has not accepted yet.
+struct PendingProfile: Codable, Sendable, Equatable {
+    /// `nil`: nothing to send.
+    var customerUserId: PendingValue<String>?
+    /// The whole custom attribute map: the server replaces it whole.
+    var customAttributes: [String: Apti.AttributeValue]
+    /// Whether `customAttributes` still has to be sent.
+    var customAttributesPending: Bool
+    /// `nil`: nothing to send.
+    var attribution: [String: Apti.AttributeValue]?
+    /// The hash of `attribution`, recorded as delivered on a `2xx`.
+    var attributionHash: String?
+
+    static let empty = PendingProfile(
+        customerUserId: nil,
+        customAttributes: [:],
+        customAttributesPending: false,
+        attribution: nil,
+        attributionHash: nil
+    )
+}
+
+/// Everything the SDK keeps on disk between launches. A successor SDK may read
+/// this file (`state.json`), so its format is versioned by `formatVersion`.
+struct PersistedState: Codable, Sendable, Equatable {
+    static let currentFormatVersion = 1
+
+    static let empty = PersistedState(
+        formatVersion: currentFormatVersion,
+        owner: nil,
+        pending: .empty,
+        deliveredAttributionHash: nil,
+        asaTokenDelivered: false,
+        reports: [],
+        reportedTransactionIds: []
+    )
+
+    var formatVersion: Int
+    /// `nil` in a file written before owners existed: taken over as is.
+    var owner: StateOwner?
+    var pending: PendingProfile
+    var deliveredAttributionHash: String?
+    var asaTokenDelivered: Bool
+    var reports: [OutboxReport]
+    /// Transaction ids the server answered for in this install, oldest first.
+    var reportedTransactionIds: [String]
+
+    /// Drops reports older than 30 days, keeps the 100 newest, and the last 5,000 reported ids.
+    mutating func evict(now: Date) {
+        let oldest = now.addingTimeInterval(-Self.maxReportAge)
+        reports.removeAll { $0.createdAt < oldest }
+        if reports.count > Self.maxReports {
+            let keep = Set(reports.sorted { $0.createdAt > $1.createdAt }.prefix(Self.maxReports).map(\.id))
+            reports.removeAll { !keep.contains($0.id) }
+        }
+        trimReportedIds()
+    }
+
+    /// Makes `owner` the owner. A file without one is taken over as is; a file of
+    /// another profile or API key (a backup restored without the Keychain, a new
+    /// key) forgets what that owner had delivered, so the new one gets it all
+    /// again. Queued reports stay: each goes under its own profile id.
+    mutating func claim(by owner: StateOwner) {
+        defer { self.owner = owner }
+        guard let previous = self.owner, previous != owner else { return }
+        deliveredAttributionHash = nil
+        asaTokenDelivered = false
+        reportedTransactionIds = []
+        pending.customAttributesPending = !pending.customAttributes.isEmpty
+    }
+
+    /// Adds ids the server answered for, without repeats, keeping their order.
+    mutating func markReported(_ ids: [String]) {
+        var known = Set(reportedTransactionIds)
+        for id in ids where known.insert(id).inserted {
+            reportedTransactionIds.append(id)
+        }
+        trimReportedIds()
+    }
+}
+
+private extension PersistedState {
+    static let maxReportAge: TimeInterval = 30 * 86_400
+    static let maxReports = 100
+    static let maxReportedIds = 5_000
+
+    mutating func trimReportedIds() {
+        if reportedTransactionIds.count > Self.maxReportedIds {
+            reportedTransactionIds.removeFirst(reportedTransactionIds.count - Self.maxReportedIds)
+        }
+    }
+}

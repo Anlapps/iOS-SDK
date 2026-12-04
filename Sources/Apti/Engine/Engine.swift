@@ -1,0 +1,240 @@
+import Foundation
+
+/// Everything `Engine` talks to, so tests can replace the platform.
+struct EngineDependencies: Sendable {
+    let transport: Transporting
+    let store: StateStoring
+    let history: PurchaseHistorySource
+    let device: DeviceFactsProviding
+    let install: InstallFactsProviding
+    let adServices: AdServicesTokenProviding
+    let sleep: @Sendable (TimeInterval) async -> Void
+    let now: @Sendable () -> Date
+    let makeUUID: @Sendable () -> UUID
+    /// A number in 0...1 for the backoff's jitter.
+    let random: @Sendable () -> Double
+    /// Calls closer together than this share one registration. Zero registers at once.
+    let registrationDebounce: TimeInterval
+    /// How long after a pass stopped on a temporary failure the next one runs.
+    /// `nil`: no timed retry; the next trigger tries again.
+    let retryInterval: TimeInterval?
+    let log: Log
+}
+
+/// The one place that talks to the server. Work goes in one pass at a time:
+/// the registration first, then the queued reports. State is saved after every change.
+actor Engine {
+    let configuration: Apti.Configuration
+    let identity: ProfileIdentity
+    let dependencies: EngineDependencies
+    /// Read from disk on first use, inside the engine — never by whoever makes it.
+    lazy var state: PersistedState = dependencies.store.load()
+    var needsRegistration = true
+    var isNetworkDisabled = false
+    var installFacts: InstallFacts?
+    var isFlushing = false
+    var needsAnotherPass = false
+    var scheduledRegistration: Task<Void, Never>?
+    var flushTask: Task<Void, Never>?
+    /// The timed pass after a temporary failure.
+    var scheduledRetry: Task<Void, Never>?
+    /// Nothing is sent before this: the server's long `Retry-After`. Kept in memory
+    /// only, so a new launch starts afresh.
+    var retryNotBefore: Date?
+    /// Set when the running pass stopped on a failure that may pass by itself.
+    var passStoppedTemporarily = false
+    /// Tries per request in the running pass: one in a timed pass (Adapty's 20 s
+    /// loop sends once), the full backoff otherwise.
+    var attemptsThisPass = RetryPolicy.maxAttempts
+    var needsSnapshot = false
+    var idleWaiters: [CheckedContinuation<Void, Never>] = []
+
+    init(configuration: Apti.Configuration, identity: ProfileIdentity, dependencies: EngineDependencies) {
+        self.configuration = configuration
+        self.identity = identity
+        self.dependencies = dependencies
+    }
+
+    /// The launch: the state claimed for this profile and key, old reports evicted, then — in the background — a registration,
+    /// the purchase snapshot and the queue. Returns at once, so calls made right
+    /// after it reach the disk without waiting for the network.
+    func start() async {
+        state.claim(by: StateOwner(profileId: identity.profileId, apiKey: configuration.apiKey))
+        state.evict(now: dependencies.now())
+        save()
+        needsRegistration = true
+        needsSnapshot = true
+        requestFlush()
+    }
+
+    /// Sends what is waiting. A call during a pass makes that pass run once more,
+    /// unless the pass stopped on a failure: then the next trigger (launch,
+    /// foreground, becoming active, new work) tries again, and after a temporary
+    /// failure a timed pass too (`retryInterval`, or the server's `Retry-After`).
+    func flush(timed: Bool = false) async {
+        if isFlushing {
+            needsAnotherPass = true
+            return
+        }
+        isFlushing = true
+        var isTimedPass = timed
+        repeat {
+            needsAnotherPass = false
+            passStoppedTemporarily = false
+            attemptsThisPass = isTimedPass ? 1 : RetryPolicy.maxAttempts
+            isTimedPass = false
+            guard await runPass() else {
+                needsAnotherPass = false
+                if passStoppedTemporarily, !isNetworkDisabled {
+                    scheduleRetry()
+                }
+                break
+            }
+        } while needsAnotherPass && !isNetworkDisabled
+        isFlushing = false
+        resumeIdleWaitersIfIdle()
+    }
+
+    func applicationWillEnterForeground() async {
+        requestFlush()
+    }
+
+    /// Also the moment a "use wireless data?" alert closes: what waits is sent.
+    func applicationDidBecomeActive() async {
+        requestFlush()
+    }
+
+    /// Starts a pass in the background, or marks the running pass to go once more.
+    func requestFlush() {
+        if isFlushing {
+            needsAnotherPass = true
+            return
+        }
+        guard flushTask == nil else { return }
+        flushTask = Task {
+            await self.flush()
+            self.finishFlushTask()
+        }
+    }
+
+    /// Returns once no pass is running and no registration is scheduled.
+    func waitUntilIdle() async {
+        guard isBusy else { return }
+        await withCheckedContinuation { idleWaiters.append($0) }
+    }
+}
+
+/// The result of sending one request with retries.
+enum SendOutcome: Sendable {
+    case delivered(Data)
+    case drop(status: Int?)
+    /// Not our server's final word: keep everything and try at the next trigger.
+    case retryLater(status: Int?)
+    case unauthorized
+    case profileNotFound
+    case tooLarge
+    case gaveUp
+}
+
+extension Engine {
+    var isBusy: Bool {
+        isFlushing || scheduledRegistration != nil || flushTask != nil || scheduledRetry != nil
+    }
+
+    func save() {
+        dependencies.store.save(state)
+    }
+
+    /// One request, retried by `RetryPolicy`: up to five tries with the backoff or
+    /// `Retry-After`, one in a timed pass.
+    func send(_ request: TransportRequest) async -> SendOutcome {
+        let attempts = attemptsThisPass
+        for attempt in 1...attempts {
+            let result = await dependencies.transport.send(request)
+            switch RetryPolicy.disposition(for: result) {
+            case .delivered:
+                if case .http(_, let body, _) = result { return .delivered(body) }
+                return .delivered(Data())
+            case .drop:
+                return .drop(status: result.status)
+            case .retryLater:
+                return .retryLater(status: result.status)
+            case .unauthorized:
+                return .unauthorized
+            case .profileNotFound:
+                return .profileNotFound
+            case .tooLarge:
+                return .tooLarge
+            case .retry(let hint):
+                if let hint, hint > RetryPolicy.maxInPassWait {
+                    waitForServer(hint)
+                    return .gaveUp
+                }
+                guard attempt < attempts else {
+                    passStoppedTemporarily = true
+                    return .gaveUp
+                }
+                await dependencies.sleep(RetryPolicy.delay(afterFailedAttempt: attempt, serverHint: hint, jitter: dependencies.random()))
+            }
+        }
+        return .gaveUp
+    }
+
+    func resumeIdleWaitersIfIdle() {
+        guard !isBusy else { return }
+        let waiters = idleWaiters
+        idleWaiters = []
+        waiters.forEach { $0.resume() }
+    }
+}
+
+private extension Engine {
+    /// The server asked for a long pause: nothing goes before it ends.
+    func waitForServer(_ seconds: TimeInterval) {
+        let until = dependencies.now().addingTimeInterval(seconds)
+        retryNotBefore = max(retryNotBefore ?? until, until)
+        passStoppedTemporarily = true
+    }
+
+    /// One timed pass: `retryInterval` later, or when the server's pause ends if later.
+    func scheduleRetry() {
+        guard let interval = dependencies.retryInterval, scheduledRetry == nil else { return }
+        let serverWait = retryNotBefore.map { $0.timeIntervalSince(dependencies.now()) } ?? 0
+        let delay = max(interval, serverWait)
+        scheduledRetry = Task { [dependencies] in
+            await dependencies.sleep(delay)
+            await self.runScheduledRetry()
+        }
+    }
+
+    func runScheduledRetry() async {
+        scheduledRetry = nil
+        await flush(timed: true)
+        resumeIdleWaitersIfIdle()
+    }
+
+    func finishFlushTask() {
+        flushTask = nil
+        resumeIdleWaitersIfIdle()
+    }
+
+    /// Returns `false` when the pass stopped on a failure.
+    func runPass() async -> Bool {
+        guard !isNetworkDisabled else { return false }
+        if let notBefore = retryNotBefore {
+            guard dependencies.now() >= notBefore else {
+                passStoppedTemporarily = true
+                return false
+            }
+            retryNotBefore = nil
+        }
+        if needsRegistration {
+            guard await register() else { return false }
+        }
+        if needsSnapshot {
+            needsSnapshot = false
+            await enqueueSnapshot()
+        }
+        return await sendReports()
+    }
+}
