@@ -1,0 +1,269 @@
+[
+  {
+    "name": "quiz: pick a brand, go back, pick another",
+    "flow": "quiz",
+    "taps": [{ "tap": "brand_b" }, { "tap": "back" }, { "tap": "brand_c" }],
+    "expect": {
+      "screen": "details",
+      "values": { "model": "", "brand": "c" },
+      "ended": null,
+      "events": [
+        { "name": "screen_view", "screen": "brand", "properties": {} },
+        {
+          "name": "button_tap",
+          "screen": "brand",
+          "properties": { "element": "brand_b", "action": "select" }
+        },
+        { "name": "screen_view", "screen": "details", "properties": {} },
+        {
+          "name": "button_tap",
+          "screen": "details",
+          "properties": { "element": "back", "action": "back" }
+        },
+        { "name": "screen_view", "screen": "brand", "properties": {} },
+        {
+          "name": "button_tap",
+          "screen": "brand",
+          "properties": { "element": "brand_c", "action": "select" }
+        },
+        { "name": "screen_view", "screen": "details", "properties": {} }
+      ]
+    }
+  },
+  {
+    "name": "quiz: type a model (an input sends no event)",
+    "flow": "quiz",
+    "taps": [{ "tap": "brand_a" }, { "input": "model_input", "text": "Civic" }],
+    "expect": {
+      "screen": "details",
+      "values": { "model": "Civic", "brand": "a" },
+      "ended": null,
+      "events": [
+        { "name": "screen_view", "screen": "brand", "properties": {} },
+        {
+          "name": "button_tap",
+          "screen": "brand",
+          "properties": { "element": "brand_a", "action": "select" }
+        },
+        { "name": "screen_view", "screen": "details", "properties": {} }
+      ]
+    }
+  },
+  {
+    "name": "quiz: an input and a tap on elements of the other screen, and a tap on a text with no action, change nothing",
+    "flow": "quiz",
+    "taps": [
+      { "input": "model_input", "text": "Civic" },
+      { "tap": "back" },
+      { "tap": "brand_title" }
+    ],
+    "expect": {
+      "screen": "brand",
+      "values": { "model": "", "brand": "a" },
+      "ended": null,
+      "events": [{ "name": "screen_view", "screen": "brand", "properties": {} }]
+    }
+  },
+  {
+    "name": "paywall: select the weekly tile, then purchase",
+    "flow": "paywall",
+    "taps": [{ "tap": "plan_weekly" }, { "tap": "purchase" }],
+    "expect": {
+      "screen": "paywall",
+      "values": { "plans": "weekly" },
+      "ended": null,
+      "events": [
+        { "name": "screen_view", "screen": "paywall", "properties": {} },
+        { "name": "paywall_shown", "screen": "paywall", "properties": {} },
+        {
+          "name": "button_tap",
+          "screen": "paywall",
+          "properties": { "element": "plan_weekly", "action": "select" }
+        },
+        {
+          "name": "button_tap",
+          "screen": "paywall",
+          "properties": { "element": "purchase", "action": "purchase" }
+        }
+      ]
+    }
+  },
+  {
+    "name": "paywall: the footer links send their taps and change nothing",
+    "flow": "paywall",
+    "taps": [{ "tap": "link_terms" }, { "tap": "link_restore" }],
+    "expect": {
+      "screen": "paywall",
+      "values": { "plans": "yearly" },
+      "ended": null,
+      "events": [
+        { "name": "screen_view", "screen": "paywall", "properties": {} },
+        { "name": "paywall_shown", "screen": "paywall", "properties": {} },
+        {
+          "name": "button_tap",
+          "screen": "paywall",
+          "properties": { "element": "link_terms", "action": "open_url" }
+        },
+        {
+          "name": "button_tap",
+          "screen": "paywall",
+          "properties": { "element": "link_restore", "action": "restore" }
+        }
+      ]
+    }
+  },
+  {
+    "name": "paywall: the trial badge is not drawn without the product's facts, a tap on it does nothing",
+    "flow": "paywall",
+    "taps": [{ "tap": "trial_badge" }, { "tap": "no_such_element" }],
+    "expect": {
+      "screen": "paywall",
+      "values": { "plans": "yearly" },
+      "ended": null,
+      "events": [
+        { "name": "screen_view", "screen": "paywall", "properties": {} },
+        { "name": "paywall_shown", "screen": "paywall", "properties": {} }
+      ]
+    }
+  },
+  {
+    "name": "quiz: type a model and finish",
+    "flow": "quiz",
+    "taps": [
+      { "tap": "brand_c" },
+      { "input": "model_input", "text": "Civic" },
+      { "tap": "finish" }
+    ],
+    "expect": {
+      "screen": "details",
+      "values": { "model": "Civic", "brand": "c" },
+      "ended": { "outcome": "completed", "endedBy": "next" },
+      "events": [
+        { "name": "screen_view", "screen": "brand", "properties": {} },
+        {
+          "name": "button_tap",
+          "screen": "brand",
+          "properties": { "element": "brand_c", "action": "select" }
+        },
+        { "name": "screen_view", "screen": "details", "properties": {} },
+        {
+          "name": "button_tap",
+          "screen": "details",
+          "properties": { "element": "finish", "action": "next" }
+        },
+        {
+          "name": "flow_completed",
+          "screen": "details",
+          "properties": { "ended_by": "next", "var.model": "Civic", "var.brand": "c" }
+        }
+      ]
+    }
+  },
+  {
+    "name": "paywall: close",
+    "flow": "paywall",
+    "taps": [{ "tap": "close" }],
+    "expect": {
+      "screen": "paywall",
+      "values": { "plans": "yearly" },
+      "ended": { "outcome": "closed", "endedBy": "close_button" },
+      "events": [
+        { "name": "screen_view", "screen": "paywall", "properties": {} },
+        { "name": "paywall_shown", "screen": "paywall", "properties": {} },
+        {
+          "name": "button_tap",
+          "screen": "paywall",
+          "properties": { "element": "close", "action": "close" }
+        },
+        { "name": "flow_closed", "screen": "paywall", "properties": { "ended_by": "close_button" } }
+      ]
+    }
+  },
+  {
+    "name": "paywall: the store did not return the default's product, so the first returned tile is selected and the purchase buys it",
+    "flow": "paywall",
+    "products": {
+      "weekly": {
+        "name": "Weekly",
+        "price": "4.99",
+        "displayPrice": "$4.99",
+        "currency": "USD",
+        "fractionDigits": 2,
+        "period": { "unit": "week", "count": 1 },
+        "offer": null
+      },
+      "yearly": null
+    },
+    "taps": [{ "tap": "plan_yearly" }, { "tap": "purchase" }],
+    "expect": {
+      "screen": "paywall",
+      "values": { "plans": "weekly" },
+      "ended": null,
+      "events": [
+        { "name": "screen_view", "screen": "paywall", "properties": {} },
+        { "name": "paywall_shown", "screen": "paywall", "properties": {} },
+        {
+          "name": "button_tap",
+          "screen": "paywall",
+          "properties": { "element": "purchase", "action": "purchase" }
+        }
+      ]
+    }
+  },
+  {
+    "name": "paywall: the store returned none of the screen's products, so no paywall_shown and no selection",
+    "flow": "paywall",
+    "products": { "weekly": null, "yearly": null },
+    "taps": [{ "tap": "plan_weekly" }, { "tap": "close" }],
+    "expect": {
+      "screen": "paywall",
+      "values": {},
+      "ended": { "outcome": "closed", "endedBy": "close_button" },
+      "events": [
+        { "name": "screen_view", "screen": "paywall", "properties": {} },
+        {
+          "name": "button_tap",
+          "screen": "paywall",
+          "properties": { "element": "close", "action": "close" }
+        },
+        { "name": "flow_closed", "screen": "paywall", "properties": { "ended_by": "close_button" } }
+      ]
+    }
+  },
+  {
+    "name": "paywall: a select of a product the store did not return changes nothing",
+    "flow": "paywall",
+    "products": {
+      "weekly": {
+        "name": "Weekly",
+        "price": "4.99",
+        "displayPrice": "$4.99",
+        "currency": "USD",
+        "fractionDigits": 2,
+        "period": { "unit": "week", "count": 1 },
+        "offer": null
+      },
+      "yearly": null
+    },
+    "taps": [{ "tap": "hero" }, { "tap": "purchase" }],
+    "expect": {
+      "screen": "paywall",
+      "values": { "plans": "weekly" },
+      "ended": null,
+      "events": [
+        { "name": "screen_view", "screen": "paywall", "properties": {} },
+        { "name": "paywall_shown", "screen": "paywall", "properties": {} },
+        {
+          "name": "button_tap",
+          "screen": "paywall",
+          "properties": { "element": "hero", "action": "select" }
+        },
+        {
+          "name": "button_tap",
+          "screen": "paywall",
+          "properties": { "element": "purchase", "action": "purchase" }
+        }
+      ]
+    }
+  }
+]

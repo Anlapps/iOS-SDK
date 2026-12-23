@@ -3,7 +3,7 @@ import os
 
 /// Runs `operation` and gives up after `seconds`, even when the operation
 /// ignores cancellation (a task group would wait for it to finish).
-func firstResult<T: Sendable>(
+package func firstResult<T: Sendable>(
     within seconds: TimeInterval,
     _ operation: @escaping @Sendable () async -> T?
 ) async -> T? {

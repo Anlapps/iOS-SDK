@@ -7,11 +7,24 @@ import Testing
         let configuration = Apti.Configuration(apiKey: "pub_x_0")
         #expect(configuration.apiKey == "pub_x_0")
         #expect(configuration.serverURL.absoluteString == "https://apti.work/v1")
+        #expect(configuration.cdnURL.absoluteString == "https://cdn.apti.work")
         #expect(configuration.collectsAppleSearchAdsToken)
         #expect(configuration.logLevel == .warning)
+        #expect(!configuration.showsUnreleasedFlows)
+        #expect(configuration.with(unreleasedFlows: true).showsUnreleasedFlows)
         #expect(configuration.existingProfileId == nil)
         #expect(configuration.installDate == nil)
-        #expect(Apti.sdkVersion == "0.2.0")
+        #expect(Apti.sdkVersion == "0.3.0")
+    }
+
+    @Test("What products open: the console comes first, the app fills in the rest")
+    func productAccess() {
+        let plain = Apti.Configuration(apiKey: "pub_x_0")
+        #expect(plain.productAccess(published: nil) == nil)
+        #expect(plain.productAccess(published: ["a": "pro"]) == ["a": "pro"])
+        let named = plain.with(productAccess: ["a": "basic", "b": "extra"])
+        #expect(named.productAccess(published: nil) == ["a": "basic", "b": "extra"])
+        #expect(named.productAccess(published: ["a": "pro"]) == ["a": "pro", "b": "extra"])
     }
 
     @Test func configurationWithReturnsCopies() throws {

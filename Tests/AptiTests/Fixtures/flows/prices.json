@@ -1,0 +1,152 @@
+[
+  {
+    "name": "a year at 59.99",
+    "price": "59.99",
+    "fractionDigits": 2,
+    "period": {
+      "unit": "year",
+      "count": 1
+    },
+    "expected": {
+      "day": "0.16",
+      "week": "1.15",
+      "month": "4.99",
+      "year": "59.99"
+    }
+  },
+  {
+    "name": "a month at 9.99",
+    "price": "9.99",
+    "fractionDigits": 2,
+    "period": {
+      "unit": "month",
+      "count": 1
+    },
+    "expected": {
+      "day": "0.32",
+      "week": "2.29",
+      "month": "9.99",
+      "year": "119.88"
+    }
+  },
+  {
+    "name": "a week at 4.99",
+    "price": "4.99",
+    "fractionDigits": 2,
+    "period": {
+      "unit": "week",
+      "count": 1
+    },
+    "expected": {
+      "day": "0.71",
+      "week": "4.99",
+      "month": "21.68",
+      "year": "260.19"
+    }
+  },
+  {
+    "name": "six months at 39.99",
+    "price": "39.99",
+    "fractionDigits": 2,
+    "period": {
+      "unit": "month",
+      "count": 6
+    },
+    "expected": {
+      "day": "0.21",
+      "week": "1.53",
+      "month": "6.66",
+      "year": "79.98"
+    }
+  },
+  {
+    "name": "three days at 0.99",
+    "price": "0.99",
+    "fractionDigits": 2,
+    "period": {
+      "unit": "day",
+      "count": 3
+    },
+    "expected": {
+      "day": "0.33",
+      "week": "2.31",
+      "month": "10.03",
+      "year": "120.45"
+    }
+  },
+  {
+    "name": "a year in yen",
+    "price": "9800",
+    "fractionDigits": 0,
+    "period": {
+      "unit": "year",
+      "count": 1
+    },
+    "expected": {
+      "day": "26",
+      "week": "187",
+      "month": "816",
+      "year": "9800"
+    }
+  },
+  {
+    "name": "a month in yen",
+    "price": "1200",
+    "fractionDigits": 0,
+    "period": {
+      "unit": "month",
+      "count": 1
+    },
+    "expected": {
+      "day": "39",
+      "week": "276",
+      "month": "1200",
+      "year": "14400"
+    }
+  },
+  {
+    "name": "two weeks at 7.49",
+    "price": "7.49",
+    "fractionDigits": 2,
+    "period": {
+      "unit": "week",
+      "count": 2
+    },
+    "expected": {
+      "day": "0.53",
+      "week": "3.74",
+      "month": "16.27",
+      "year": "195.27"
+    }
+  },
+  {
+    "name": "a year at 1.00",
+    "price": "1.00",
+    "fractionDigits": 2,
+    "period": {
+      "unit": "year",
+      "count": 1
+    },
+    "expected": {
+      "day": "0.00",
+      "week": "0.01",
+      "month": "0.08",
+      "year": "1.00"
+    }
+  },
+  {
+    "name": "a quarter at 24.99 in dinars",
+    "price": "24.990",
+    "fractionDigits": 3,
+    "period": {
+      "unit": "month",
+      "count": 3
+    },
+    "expected": {
+      "day": "0.273",
+      "week": "1.917",
+      "month": "8.330",
+      "year": "99.960"
+    }
+  }
+]

@@ -1,0 +1,235 @@
+{
+  "schemaVersion": 2,
+  "start": "brand",
+  "screens": [
+    {
+      "id": "brand",
+      "name": "Brand",
+      "fill": [{ "type": "color", "color": { "style": "background" } }],
+      "layout": { "direction": "vertical", "alignH": "start", "alignV": "start", "gap": 12 },
+      "padding": { "top": 16, "end": 20, "bottom": 16, "start": 20 },
+      "scrollable": true,
+      "safeArea": true,
+      "statusBar": "dark",
+      "products": [],
+      "children": [
+        {
+          "id": "brand_title",
+          "type": "text",
+          "content": { "text": "brand_title" },
+          "style": "title",
+          "color": { "style": "foreground" },
+          "width": "fill"
+        },
+        {
+          "id": "brand_a",
+          "type": "option",
+          "group": "brand",
+          "value": "a",
+          "default": true,
+          "layout": { "direction": "horizontal", "alignH": "start", "alignV": "center", "gap": 8 },
+          "width": "fill",
+          "padding": { "top": 14, "end": 16, "bottom": 14, "start": 16 },
+          "border": { "color": { "hex": "#d0d0d8" }, "width": 1 },
+          "onTap": [
+            { "do": "select", "group": "brand", "value": "a" },
+            { "do": "go_to", "screen": "details" }
+          ],
+          "children": [
+            {
+              "id": "brand_a_text",
+              "type": "text",
+              "content": { "text": "brand_a" },
+              "style": "body"
+            }
+          ]
+        },
+        {
+          "id": "brand_b",
+          "type": "option",
+          "group": "brand",
+          "value": "b",
+          "layout": { "direction": "horizontal", "alignH": "start", "alignV": "center", "gap": 8 },
+          "width": "fill",
+          "padding": { "top": 14, "end": 16, "bottom": 14, "start": 16 },
+          "border": { "color": { "hex": "#d0d0d8" }, "width": 1 },
+          "onTap": [
+            { "do": "select", "group": "brand", "value": "b" },
+            { "do": "go_to", "screen": "details" }
+          ],
+          "children": [
+            {
+              "id": "brand_b_text",
+              "type": "text",
+              "content": { "text": "brand_b" },
+              "style": "body"
+            }
+          ]
+        },
+        {
+          "id": "brand_c",
+          "type": "option",
+          "group": "brand",
+          "value": "c",
+          "layout": { "direction": "horizontal", "alignH": "start", "alignV": "center", "gap": 8 },
+          "width": "fill",
+          "padding": { "top": 14, "end": 16, "bottom": 14, "start": 16 },
+          "border": { "color": { "hex": "#d0d0d8" }, "width": 1 },
+          "onTap": [
+            { "do": "select", "group": "brand", "value": "c" },
+            { "do": "go_to", "screen": "details" }
+          ],
+          "children": [
+            {
+              "id": "brand_c_text",
+              "type": "text",
+              "content": { "text": "brand_c" },
+              "style": "body"
+            }
+          ]
+        },
+        {
+          "id": "brand_d",
+          "type": "option",
+          "group": "brand",
+          "value": "d",
+          "layout": { "direction": "horizontal", "alignH": "start", "alignV": "center", "gap": 8 },
+          "width": "fill",
+          "padding": { "top": 14, "end": 16, "bottom": 14, "start": 16 },
+          "border": { "color": { "hex": "#d0d0d8" }, "width": 1 },
+          "onTap": [
+            { "do": "select", "group": "brand", "value": "d" },
+            { "do": "go_to", "screen": "details" }
+          ],
+          "children": [
+            {
+              "id": "brand_d_text",
+              "type": "text",
+              "content": { "text": "brand_d" },
+              "style": "body"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "details",
+      "name": "Details",
+      "fill": [{ "type": "color", "color": { "style": "background" } }],
+      "layout": { "direction": "vertical", "alignH": "start", "alignV": "start", "gap": 12 },
+      "padding": { "top": 16, "end": 20, "bottom": 16, "start": 20 },
+      "scrollable": false,
+      "safeArea": true,
+      "statusBar": "dark",
+      "products": [],
+      "children": [
+        {
+          "id": "back",
+          "type": "icon",
+          "icon": "CaretLeft:bold",
+          "size": 24,
+          "color": { "style": "foreground" },
+          "onTap": [{ "do": "back" }]
+        },
+        {
+          "id": "details_title",
+          "type": "text",
+          "content": {
+            "switch": [
+              {
+                "when": { "left": { "variable": "brand" }, "op": "eq", "right": "a" },
+                "text": "details_a"
+              },
+              {
+                "when": { "left": { "variable": "brand" }, "op": "in", "right": ["b", "c"] },
+                "text": "details_bc"
+              }
+            ],
+            "otherwise": "details_other"
+          },
+          "style": "title",
+          "color": { "style": "foreground" },
+          "width": "fill"
+        },
+        {
+          "id": "model_input",
+          "type": "text_input",
+          "variable": "model",
+          "placeholder": "model_placeholder",
+          "keyboard": "text",
+          "style": "body",
+          "color": { "style": "foreground" },
+          "width": "fill",
+          "padding": { "top": 12, "end": 12, "bottom": 12, "start": 12 },
+          "border": { "color": { "hex": "#d0d0d8" }, "width": 1 }
+        },
+        {
+          "id": "finish",
+          "type": "stack",
+          "name": "Finish",
+          "layout": { "direction": "horizontal", "alignH": "center", "alignV": "center", "gap": 0 },
+          "width": "fill",
+          "height": { "fixed": 52 },
+          "fill": [{ "type": "color", "color": { "style": "foreground" } }],
+          "radius": { "topStart": 26, "topEnd": 26, "bottomEnd": 26, "bottomStart": 26 },
+          "onTap": [{ "do": "next" }],
+          "children": [
+            {
+              "id": "finish_text",
+              "type": "text",
+              "content": { "text": "finish" },
+              "style": "body",
+              "color": { "style": "background" }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "groups": [{ "id": "brand", "kind": "option" }],
+  "styles": {
+    "colors": [
+      {
+        "id": "background",
+        "name": "Background",
+        "light": { "hex": "#ffffff" },
+        "dark": { "hex": "#101014" }
+      },
+      {
+        "id": "foreground",
+        "name": "Foreground",
+        "light": { "hex": "#101014" },
+        "dark": { "hex": "#ffffff" }
+      }
+    ],
+    "text": [
+      { "id": "title", "name": "Title", "family": "system", "size": 24, "weight": 700 },
+      { "id": "body", "name": "Body", "family": "system", "size": 16, "weight": 500 }
+    ],
+    "fonts": [{ "family": "system", "source": "system" }]
+  },
+  "variables": { "model": "" },
+  "icons": {
+    "CaretLeft:bold": {
+      "viewBox": "0 0 256 256",
+      "paths": [
+        {
+          "d": "M224 128a8 8 0 0 1-8 8H59.31l58.35 58.34a8 8 0 0 1-11.32 11.32l-72-72a8 8 0 0 1 0-11.32l72-72a8 8 0 0 1 11.32 11.32L59.31 120H216a8 8 0 0 1 8 8Z"
+        }
+      ]
+    }
+  },
+  "translations": {
+    "brand_title": { "en": "Which brand do you drive?" },
+    "brand_a": { "en": "Brand A" },
+    "brand_b": { "en": "Brand B" },
+    "brand_c": { "en": "Brand C" },
+    "brand_d": { "en": "Brand D" },
+    "details_a": { "en": "Great choice, A owner" },
+    "details_bc": { "en": "Nice, B or C owner" },
+    "details_other": { "en": "Tell us more" },
+    "model_placeholder": { "en": "Your model" },
+    "finish": { "en": "Finish" }
+  },
+  "locales": { "default": "en", "list": ["en"] }
+}

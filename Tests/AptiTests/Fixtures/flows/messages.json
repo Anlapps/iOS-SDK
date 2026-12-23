@@ -1,0 +1,300 @@
+{
+  "format": [
+    {
+      "name": "plain text",
+      "locale": "en",
+      "message": "Continue",
+      "args": {},
+      "expected": "Continue"
+    },
+    {
+      "name": "an argument",
+      "locale": "en",
+      "message": "{price} a year",
+      "args": {
+        "price": "$59.99"
+      },
+      "expected": "$59.99 a year"
+    },
+    {
+      "name": "an argument without a value is empty",
+      "locale": "en",
+      "message": "Hi {name}!",
+      "args": {},
+      "expected": "Hi !"
+    },
+    {
+      "name": "a number argument as text",
+      "locale": "en",
+      "message": "every {period_count} months",
+      "args": {
+        "period_count": 6
+      },
+      "expected": "every 6 months"
+    },
+    {
+      "name": "select picks its branch",
+      "locale": "en",
+      "message": "{period, select, week {weekly} month {monthly} year {yearly} other {once}}",
+      "args": {
+        "period": "month"
+      },
+      "expected": "monthly"
+    },
+    {
+      "name": "select falls back to other",
+      "locale": "en",
+      "message": "{period, select, week {weekly} month {monthly} year {yearly} other {once}}",
+      "args": {
+        "period": "none"
+      },
+      "expected": "once"
+    },
+    {
+      "name": "select without a value takes other",
+      "locale": "en",
+      "message": "{offer, select, free_trial {Try it} other {Buy}}",
+      "args": {},
+      "expected": "Buy"
+    },
+    {
+      "name": "english plural one",
+      "locale": "en",
+      "message": "{offer_period_count, plural, one {# day} other {# days}} free",
+      "args": {
+        "offer_period_count": 1
+      },
+      "expected": "1 day free"
+    },
+    {
+      "name": "english plural other",
+      "locale": "en",
+      "message": "{offer_period_count, plural, one {# day} other {# days}} free",
+      "args": {
+        "offer_period_count": 3
+      },
+      "expected": "3 days free"
+    },
+    {
+      "name": "russian plural one at 21",
+      "locale": "ru",
+      "message": "{n, plural, one {# день} few {# дня} many {# дней} other {# дня}}",
+      "args": {
+        "n": 21
+      },
+      "expected": "21 день"
+    },
+    {
+      "name": "russian plural few at 3",
+      "locale": "ru",
+      "message": "{n, plural, one {# день} few {# дня} many {# дней} other {# дня}}",
+      "args": {
+        "n": 3
+      },
+      "expected": "3 дня"
+    },
+    {
+      "name": "russian plural many at 5",
+      "locale": "ru",
+      "message": "{n, plural, one {# день} few {# дня} many {# дней} other {# дня}}",
+      "args": {
+        "n": 5
+      },
+      "expected": "5 дней"
+    },
+    {
+      "name": "russian plural many at 11",
+      "locale": "ru",
+      "message": "{n, plural, one {# день} few {# дня} many {# дней} other {# дня}}",
+      "args": {
+        "n": 11
+      },
+      "expected": "11 дней"
+    },
+    {
+      "name": "an exact branch before the category",
+      "locale": "en",
+      "message": "{n, plural, =0 {no trial} one {# day} other {# days}}",
+      "args": {
+        "n": 0
+      },
+      "expected": "no trial"
+    },
+    {
+      "name": "a plural inside a select, the offer texts",
+      "locale": "ru",
+      "message": "{offer, select, free_trial {{offer_period_count, plural, one {# день} few {# дня} many {# дней} other {# дня}} бесплатно, затем {price}} other {{price} в год}}",
+      "args": {
+        "offer": "free_trial",
+        "offer_period_count": 3,
+        "price": "599 ₽"
+      },
+      "expected": "3 дня бесплатно, затем 599 ₽"
+    },
+    {
+      "name": "the same message without an offer",
+      "locale": "ru",
+      "message": "{offer, select, free_trial {{offer_period_count, plural, one {# день} few {# дня} many {# дней} other {# дня}} бесплатно, затем {price}} other {{price} в год}}",
+      "args": {
+        "offer": "none",
+        "offer_period_count": 0,
+        "price": "599 ₽"
+      },
+      "expected": "599 ₽ в год"
+    },
+    {
+      "name": "the pound is the innermost plural's number",
+      "locale": "en",
+      "message": "{a, plural, other {# then {b, plural, other {#}}}}",
+      "args": {
+        "a": 2,
+        "b": 7
+      },
+      "expected": "2 then 7"
+    },
+    {
+      "name": "an apostrophe inside a word is itself",
+      "locale": "en",
+      "message": "Don't miss out",
+      "args": {},
+      "expected": "Don't miss out"
+    },
+    {
+      "name": "two apostrophes are one",
+      "locale": "en",
+      "message": "It''s {price}",
+      "args": {
+        "price": "$1"
+      },
+      "expected": "It's $1"
+    },
+    {
+      "name": "quoted braces are text",
+      "locale": "en",
+      "message": "'{'price'}' is {price}",
+      "args": {
+        "price": "$1"
+      },
+      "expected": "{price} is $1"
+    },
+    {
+      "name": "a pound outside a plural is text",
+      "locale": "en",
+      "message": "#1 choice",
+      "args": {},
+      "expected": "#1 choice"
+    },
+    {
+      "name": "angle brackets are text",
+      "locale": "en",
+      "message": "<b>Save</b> {price}",
+      "args": {
+        "price": "$1"
+      },
+      "expected": "<b>Save</b> $1"
+    },
+    {
+      "name": "a closing brace outside an argument is text",
+      "locale": "en",
+      "message": "50% off}",
+      "args": {},
+      "expected": "50% off}"
+    },
+    {
+      "name": "a # in a select inside a plural is text",
+      "locale": "en",
+      "message": "{n, plural, one {{s, select, a {# a} other {# b}}} other {{s, select, a {# a} other {# b}}}}",
+      "args": {
+        "n": 2,
+        "s": "a"
+      },
+      "expected": "# a"
+    },
+    {
+      "name": "an apostrophe before other text is itself",
+      "locale": "en",
+      "message": "it's 'fine'",
+      "args": {},
+      "expected": "it's 'fine'"
+    },
+    {
+      "name": "English plural, 21 is other",
+      "locale": "en",
+      "message": "{n, plural, one {# day} other {# days}}",
+      "args": { "n": 21 },
+      "expected": "21 days"
+    },
+    {
+      "name": "a locale that is no language tag takes its language's plural: in pt, 0 is one",
+      "locale": "pt-BRA",
+      "message": "{n, plural, one {# dia} other {# dias}}",
+      "args": { "n": 0 },
+      "expected": "0 dia"
+    },
+    {
+      "name": "a language with no plural rules takes English's",
+      "locale": "xx",
+      "message": "{n, plural, one {# day} other {# days}}",
+      "args": { "n": 1 },
+      "expected": "1 day"
+    }
+  ],
+  "refuse": [
+    {
+      "name": "select without other",
+      "message": "{period, select, week {weekly}}"
+    },
+    {
+      "name": "plural without other",
+      "message": "{n, plural, one {# day}}"
+    },
+    {
+      "name": "a number format",
+      "message": "{n, number}"
+    },
+    {
+      "name": "a date format",
+      "message": "{d, date, short}"
+    },
+    {
+      "name": "a time format",
+      "message": "{t, time}"
+    },
+    {
+      "name": "an ordinal plural",
+      "message": "{n, selectordinal, one {#st} other {#th}}"
+    },
+    {
+      "name": "a plural offset",
+      "message": "{n, plural, offset:1 one {#} other {#}}"
+    },
+    {
+      "name": "a plural category that does not exist",
+      "message": "{n, plural, lots {#} other {#}}"
+    },
+    {
+      "name": "an unclosed brace",
+      "message": "{price"
+    },
+    {
+      "name": "an empty argument",
+      "message": "{}"
+    },
+    {
+      "name": "an apostrophe before <",
+      "message": "'<b>' bold"
+    },
+    {
+      "name": "an apostrophe before >",
+      "message": "a '> b"
+    },
+    {
+      "name": "a plural offset of 0",
+      "message": "{n, plural, offset:0 one {#} other {#}}"
+    },
+    {
+      "name": "a plural key with a leading zero",
+      "message": "{n, plural, =01 {one} other {#}}"
+    }
+  ]
+}

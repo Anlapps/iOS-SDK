@@ -1,0 +1,2796 @@
+{
+  "groups": [
+    {
+      "id": "plant_kind",
+      "kind": "option"
+    },
+    {
+      "id": "plans",
+      "kind": "product"
+    }
+  ],
+  "icons": {
+    "CaretLeft:bold": {
+      "paths": [
+        {
+          "d": "M168.49,199.51a12,12,0,0,1-17,17l-80-80a12,12,0,0,1,0-17l80-80a12,12,0,0,1,17,17L97,128Z"
+        }
+      ],
+      "viewBox": "0 0 256 256"
+    },
+    "X:bold": {
+      "paths": [
+        {
+          "d": "M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"
+        }
+      ],
+      "viewBox": "0 0 256 256"
+    }
+  },
+  "locales": {
+    "default": "en",
+    "list": [
+      "en",
+      "de",
+      "ru",
+      "ar"
+    ]
+  },
+  "schemaVersion": 2,
+  "screens": [
+    {
+      "children": [
+        {
+          "align": "center",
+          "color": {
+            "style": "ink"
+          },
+          "content": {
+            "text": "001_t"
+          },
+          "height": "hug",
+          "id": "001_t",
+          "style": "brand",
+          "type": "text",
+          "width": "fill"
+        },
+        {
+          "children": [
+            {
+              "align": "start",
+              "color": {
+                "style": "ink"
+              },
+              "content": {
+                "text": "002_t"
+              },
+              "height": "hug",
+              "id": "002_t",
+              "style": "display",
+              "type": "text",
+              "width": "fill"
+            },
+            {
+              "align": "start",
+              "color": {
+                "style": "muted"
+              },
+              "content": {
+                "text": "003_t"
+              },
+              "height": "hug",
+              "id": "003_t",
+              "margin": {
+                "bottom": 0,
+                "end": 0,
+                "start": 0,
+                "top": 12
+              },
+              "style": "body",
+              "type": "text",
+              "width": "fill"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "align": "center",
+                      "color": {
+                        "style": "on_accent"
+                      },
+                      "content": {
+                        "text": "004_t"
+                      },
+                      "height": "hug",
+                      "id": "004_t",
+                      "style": "btn",
+                      "type": "text",
+                      "width": "fill"
+                    }
+                  ],
+                  "fill": [
+                    {
+                      "color": {
+                        "style": "accent"
+                      },
+                      "type": "color"
+                    }
+                  ],
+                  "height": {
+                    "fixed": 56
+                  },
+                  "id": "005_s",
+                  "layout": {
+                    "alignH": "center",
+                    "alignV": "center",
+                    "direction": "vertical",
+                    "gap": 0
+                  },
+                  "onTap": [
+                    {
+                      "do": "go_to",
+                      "screen": "your_garden"
+                    }
+                  ],
+                  "radius": {
+                    "bottomEnd": 18,
+                    "bottomStart": 18,
+                    "topEnd": 18,
+                    "topStart": 18
+                  },
+                  "type": "stack",
+                  "width": "fill"
+                }
+              ],
+              "height": "hug",
+              "id": "006_s",
+              "layout": {
+                "alignH": "start",
+                "alignV": "start",
+                "direction": "vertical",
+                "gap": 0
+              },
+              "margin": {
+                "bottom": 0,
+                "end": 0,
+                "start": 0,
+                "top": 28
+              },
+              "type": "stack",
+              "width": "fill"
+            }
+          ],
+          "height": "hug",
+          "id": "007_s",
+          "layout": {
+            "alignH": "start",
+            "alignV": "start",
+            "direction": "vertical",
+            "gap": 0
+          },
+          "type": "stack",
+          "width": "fill"
+        }
+      ],
+      "fill": [
+        {
+          "asset": "c5562831adcda46896539bee31a43eb9159fe9c4d9502c1942adaf1a450feed7",
+          "fit": "cover",
+          "type": "image"
+        }
+      ],
+      "id": "welcome",
+      "layout": {
+        "alignH": "start",
+        "alignV": "start",
+        "direction": "vertical",
+        "gap": "between"
+      },
+      "name": "Welcome",
+      "padding": {
+        "bottom": 16,
+        "end": 24,
+        "start": 24,
+        "top": 24
+      },
+      "products": [],
+      "safeArea": true,
+      "scrollable": false,
+      "statusBar": "hidden"
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "asset": "afdac010daf88a4b660afdba17347a1b17a3173a12bd3d2aee65fc78722fbd72",
+              "fit": "cover",
+              "height": {
+                "fixed": 320
+              },
+              "id": "014_i",
+              "type": "image",
+              "width": "fill"
+            },
+            {
+              "children": [],
+              "fill": [
+                {
+                  "angle": 180,
+                  "stops": [
+                    {
+                      "at": 0,
+                      "color": {
+                        "hex": "#11151c",
+                        "opacity": 0
+                      }
+                    },
+                    {
+                      "at": 1,
+                      "color": {
+                        "hex": "#11151c",
+                        "opacity": 1
+                      }
+                    }
+                  ],
+                  "type": "gradient"
+                }
+              ],
+              "height": {
+                "fixed": 140
+              },
+              "id": "015_s",
+              "layout": {
+                "alignH": "start",
+                "alignV": "start",
+                "direction": "vertical",
+                "gap": 0
+              },
+              "position": {
+                "bottom": 0,
+                "end": 0,
+                "start": 0,
+                "type": "absolute"
+              },
+              "type": "stack",
+              "width": "fill"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "color": {
+                        "style": "ink"
+                      },
+                      "icon": "CaretLeft:bold",
+                      "id": "009_i",
+                      "size": 22,
+                      "type": "icon"
+                    }
+                  ],
+                  "height": {
+                    "fixed": 44
+                  },
+                  "id": "010_s",
+                  "layout": {
+                    "alignH": "center",
+                    "alignV": "center",
+                    "direction": "vertical",
+                    "gap": 0
+                  },
+                  "onTap": [
+                    {
+                      "do": "back"
+                    }
+                  ],
+                  "type": "stack",
+                  "width": {
+                    "fixed": 44
+                  }
+                },
+                {
+                  "children": [
+                    {
+                      "align": "center",
+                      "color": {
+                        "style": "muted"
+                      },
+                      "content": {
+                        "text": "011_t"
+                      },
+                      "height": "hug",
+                      "id": "011_t",
+                      "style": "body_m",
+                      "type": "text",
+                      "width": "hug"
+                    }
+                  ],
+                  "height": {
+                    "fixed": 44
+                  },
+                  "id": "012_s",
+                  "layout": {
+                    "alignH": "center",
+                    "alignV": "center",
+                    "direction": "vertical",
+                    "gap": 0
+                  },
+                  "onTap": [
+                    {
+                      "do": "go_to",
+                      "screen": "paywall"
+                    }
+                  ],
+                  "padding": {
+                    "bottom": 0,
+                    "end": 10,
+                    "start": 10,
+                    "top": 0
+                  },
+                  "type": "stack",
+                  "width": "hug"
+                }
+              ],
+              "height": "hug",
+              "id": "013_s",
+              "layout": {
+                "alignH": "start",
+                "alignV": "center",
+                "direction": "horizontal",
+                "gap": "between"
+              },
+              "position": {
+                "end": 12,
+                "start": 12,
+                "top": 52,
+                "type": "absolute"
+              },
+              "type": "stack",
+              "width": "fill"
+            }
+          ],
+          "height": "hug",
+          "id": "016_s",
+          "layout": {
+            "alignH": "start",
+            "alignV": "start",
+            "direction": "vertical",
+            "gap": 0
+          },
+          "type": "stack",
+          "width": "fill"
+        },
+        {
+          "children": [
+            {
+              "align": "start",
+              "color": {
+                "style": "ink"
+              },
+              "content": {
+                "text": "017_t"
+              },
+              "height": "hug",
+              "id": "017_t",
+              "style": "h1",
+              "type": "text",
+              "width": "fill"
+            },
+            {
+              "align": "start",
+              "color": {
+                "style": "muted"
+              },
+              "content": {
+                "text": "018_t"
+              },
+              "height": "hug",
+              "id": "018_t",
+              "margin": {
+                "bottom": 0,
+                "end": 0,
+                "start": 0,
+                "top": 8
+              },
+              "style": "body_s",
+              "type": "text",
+              "width": "fill"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "border": {
+                        "color": {
+                          "style": "line"
+                        },
+                        "width": 1.5
+                      },
+                      "children": [
+                        {
+                          "align": "center",
+                          "color": {
+                            "style": "muted"
+                          },
+                          "content": {
+                            "text": "019_t"
+                          },
+                          "height": "hug",
+                          "id": "019_t",
+                          "selected": {
+                            "color": {
+                              "style": "ink"
+                            },
+                            "style": "tile"
+                          },
+                          "style": "tile",
+                          "type": "text",
+                          "width": "fill"
+                        }
+                      ],
+                      "fill": [
+                        {
+                          "color": {
+                            "style": "surface"
+                          },
+                          "type": "color"
+                        }
+                      ],
+                      "group": "plant_kind",
+                      "height": {
+                        "fixed": 48
+                      },
+                      "id": "020_s",
+                      "layout": {
+                        "alignH": "center",
+                        "alignV": "center",
+                        "direction": "vertical",
+                        "gap": 0
+                      },
+                      "radius": {
+                        "bottomEnd": 14,
+                        "bottomStart": 14,
+                        "topEnd": 14,
+                        "topStart": 14
+                      },
+                      "selected": {
+                        "border": {
+                          "color": {
+                            "style": "accent"
+                          },
+                          "width": 1.5
+                        },
+                        "fill": [
+                          {
+                            "color": {
+                              "style": "accent_soft"
+                            },
+                            "type": "color"
+                          }
+                        ],
+                        "radius": {
+                          "bottomEnd": 14,
+                          "bottomStart": 14,
+                          "topEnd": 14,
+                          "topStart": 14
+                        }
+                      },
+                      "type": "option",
+                      "value": "fern",
+                      "width": "fill"
+                    },
+                    {
+                      "border": {
+                        "color": {
+                          "style": "line"
+                        },
+                        "width": 1.5
+                      },
+                      "children": [
+                        {
+                          "align": "center",
+                          "color": {
+                            "style": "muted"
+                          },
+                          "content": {
+                            "text": "021_t"
+                          },
+                          "height": "hug",
+                          "id": "021_t",
+                          "selected": {
+                            "color": {
+                              "style": "ink"
+                            },
+                            "style": "tile"
+                          },
+                          "style": "tile",
+                          "type": "text",
+                          "width": "fill"
+                        }
+                      ],
+                      "fill": [
+                        {
+                          "color": {
+                            "style": "surface"
+                          },
+                          "type": "color"
+                        }
+                      ],
+                      "group": "plant_kind",
+                      "height": {
+                        "fixed": 48
+                      },
+                      "id": "022_s",
+                      "layout": {
+                        "alignH": "center",
+                        "alignV": "center",
+                        "direction": "vertical",
+                        "gap": 0
+                      },
+                      "radius": {
+                        "bottomEnd": 14,
+                        "bottomStart": 14,
+                        "topEnd": 14,
+                        "topStart": 14
+                      },
+                      "selected": {
+                        "border": {
+                          "color": {
+                            "style": "accent"
+                          },
+                          "width": 1.5
+                        },
+                        "fill": [
+                          {
+                            "color": {
+                              "style": "accent_soft"
+                            },
+                            "type": "color"
+                          }
+                        ],
+                        "radius": {
+                          "bottomEnd": 14,
+                          "bottomStart": 14,
+                          "topEnd": 14,
+                          "topStart": 14
+                        }
+                      },
+                      "type": "option",
+                      "value": "calathea",
+                      "width": "fill"
+                    },
+                    {
+                      "border": {
+                        "color": {
+                          "style": "line"
+                        },
+                        "width": 1.5
+                      },
+                      "children": [
+                        {
+                          "align": "center",
+                          "color": {
+                            "style": "muted"
+                          },
+                          "content": {
+                            "text": "023_t"
+                          },
+                          "height": "hug",
+                          "id": "023_t",
+                          "selected": {
+                            "color": {
+                              "style": "ink"
+                            },
+                            "style": "tile"
+                          },
+                          "style": "tile",
+                          "type": "text",
+                          "width": "fill"
+                        }
+                      ],
+                      "fill": [
+                        {
+                          "color": {
+                            "style": "surface"
+                          },
+                          "type": "color"
+                        }
+                      ],
+                      "group": "plant_kind",
+                      "height": {
+                        "fixed": 48
+                      },
+                      "id": "024_s",
+                      "layout": {
+                        "alignH": "center",
+                        "alignV": "center",
+                        "direction": "vertical",
+                        "gap": 0
+                      },
+                      "radius": {
+                        "bottomEnd": 14,
+                        "bottomStart": 14,
+                        "topEnd": 14,
+                        "topStart": 14
+                      },
+                      "selected": {
+                        "border": {
+                          "color": {
+                            "style": "accent"
+                          },
+                          "width": 1.5
+                        },
+                        "fill": [
+                          {
+                            "color": {
+                              "style": "accent_soft"
+                            },
+                            "type": "color"
+                          }
+                        ],
+                        "radius": {
+                          "bottomEnd": 14,
+                          "bottomStart": 14,
+                          "topEnd": 14,
+                          "topStart": 14
+                        }
+                      },
+                      "type": "option",
+                      "value": "aloe",
+                      "width": "fill"
+                    },
+                    {
+                      "border": {
+                        "color": {
+                          "style": "line"
+                        },
+                        "width": 1.5
+                      },
+                      "children": [
+                        {
+                          "align": "center",
+                          "color": {
+                            "style": "muted"
+                          },
+                          "content": {
+                            "text": "025_t"
+                          },
+                          "height": "hug",
+                          "id": "025_t",
+                          "selected": {
+                            "color": {
+                              "style": "ink"
+                            },
+                            "style": "tile"
+                          },
+                          "style": "tile",
+                          "type": "text",
+                          "width": "fill"
+                        }
+                      ],
+                      "fill": [
+                        {
+                          "color": {
+                            "style": "surface"
+                          },
+                          "type": "color"
+                        }
+                      ],
+                      "group": "plant_kind",
+                      "height": {
+                        "fixed": 48
+                      },
+                      "id": "026_s",
+                      "layout": {
+                        "alignH": "center",
+                        "alignV": "center",
+                        "direction": "vertical",
+                        "gap": 0
+                      },
+                      "radius": {
+                        "bottomEnd": 14,
+                        "bottomStart": 14,
+                        "topEnd": 14,
+                        "topStart": 14
+                      },
+                      "selected": {
+                        "border": {
+                          "color": {
+                            "style": "accent"
+                          },
+                          "width": 1.5
+                        },
+                        "fill": [
+                          {
+                            "color": {
+                              "style": "accent_soft"
+                            },
+                            "type": "color"
+                          }
+                        ],
+                        "radius": {
+                          "bottomEnd": 14,
+                          "bottomStart": 14,
+                          "topEnd": 14,
+                          "topStart": 14
+                        }
+                      },
+                      "type": "option",
+                      "value": "tulip",
+                      "width": "fill"
+                    }
+                  ],
+                  "height": "hug",
+                  "id": "027_s",
+                  "layout": {
+                    "alignH": "start",
+                    "alignV": "start",
+                    "direction": "horizontal",
+                    "gap": 8
+                  },
+                  "type": "stack",
+                  "width": "fill"
+                },
+                {
+                  "children": [
+                    {
+                      "border": {
+                        "color": {
+                          "style": "line"
+                        },
+                        "width": 1.5
+                      },
+                      "children": [
+                        {
+                          "align": "center",
+                          "color": {
+                            "style": "muted"
+                          },
+                          "content": {
+                            "text": "028_t"
+                          },
+                          "height": "hug",
+                          "id": "028_t",
+                          "selected": {
+                            "color": {
+                              "style": "ink"
+                            },
+                            "style": "tile"
+                          },
+                          "style": "tile",
+                          "type": "text",
+                          "width": "fill"
+                        }
+                      ],
+                      "fill": [
+                        {
+                          "color": {
+                            "style": "surface"
+                          },
+                          "type": "color"
+                        }
+                      ],
+                      "group": "plant_kind",
+                      "height": {
+                        "fixed": 48
+                      },
+                      "id": "029_s",
+                      "layout": {
+                        "alignH": "center",
+                        "alignV": "center",
+                        "direction": "vertical",
+                        "gap": 0
+                      },
+                      "radius": {
+                        "bottomEnd": 14,
+                        "bottomStart": 14,
+                        "topEnd": 14,
+                        "topStart": 14
+                      },
+                      "selected": {
+                        "border": {
+                          "color": {
+                            "style": "accent"
+                          },
+                          "width": 1.5
+                        },
+                        "fill": [
+                          {
+                            "color": {
+                              "style": "accent_soft"
+                            },
+                            "type": "color"
+                          }
+                        ],
+                        "radius": {
+                          "bottomEnd": 14,
+                          "bottomStart": 14,
+                          "topEnd": 14,
+                          "topStart": 14
+                        }
+                      },
+                      "type": "option",
+                      "value": "orchid",
+                      "width": "fill"
+                    },
+                    {
+                      "border": {
+                        "color": {
+                          "style": "line"
+                        },
+                        "width": 1.5
+                      },
+                      "children": [
+                        {
+                          "align": "center",
+                          "color": {
+                            "style": "muted"
+                          },
+                          "content": {
+                            "text": "030_t"
+                          },
+                          "height": "hug",
+                          "id": "030_t",
+                          "selected": {
+                            "color": {
+                              "style": "ink"
+                            },
+                            "style": "tile"
+                          },
+                          "style": "tile",
+                          "type": "text",
+                          "width": "fill"
+                        }
+                      ],
+                      "fill": [
+                        {
+                          "color": {
+                            "style": "surface"
+                          },
+                          "type": "color"
+                        }
+                      ],
+                      "group": "plant_kind",
+                      "height": {
+                        "fixed": 48
+                      },
+                      "id": "031_s",
+                      "layout": {
+                        "alignH": "center",
+                        "alignV": "center",
+                        "direction": "vertical",
+                        "gap": 0
+                      },
+                      "radius": {
+                        "bottomEnd": 14,
+                        "bottomStart": 14,
+                        "topEnd": 14,
+                        "topStart": 14
+                      },
+                      "selected": {
+                        "border": {
+                          "color": {
+                            "style": "accent"
+                          },
+                          "width": 1.5
+                        },
+                        "fill": [
+                          {
+                            "color": {
+                              "style": "accent_soft"
+                            },
+                            "type": "color"
+                          }
+                        ],
+                        "radius": {
+                          "bottomEnd": 14,
+                          "bottomStart": 14,
+                          "topEnd": 14,
+                          "topStart": 14
+                        }
+                      },
+                      "type": "option",
+                      "value": "jasmine",
+                      "width": "fill"
+                    },
+                    {
+                      "border": {
+                        "color": {
+                          "style": "line"
+                        },
+                        "width": 1.5
+                      },
+                      "children": [
+                        {
+                          "align": "center",
+                          "color": {
+                            "style": "muted"
+                          },
+                          "content": {
+                            "text": "032_t"
+                          },
+                          "height": "hug",
+                          "id": "032_t",
+                          "selected": {
+                            "color": {
+                              "style": "ink"
+                            },
+                            "style": "tile"
+                          },
+                          "style": "tile",
+                          "type": "text",
+                          "width": "fill"
+                        }
+                      ],
+                      "fill": [
+                        {
+                          "color": {
+                            "style": "surface"
+                          },
+                          "type": "color"
+                        }
+                      ],
+                      "group": "plant_kind",
+                      "height": {
+                        "fixed": 48
+                      },
+                      "id": "033_s",
+                      "layout": {
+                        "alignH": "center",
+                        "alignV": "center",
+                        "direction": "vertical",
+                        "gap": 0
+                      },
+                      "radius": {
+                        "bottomEnd": 14,
+                        "bottomStart": 14,
+                        "topEnd": 14,
+                        "topStart": 14
+                      },
+                      "selected": {
+                        "border": {
+                          "color": {
+                            "style": "accent"
+                          },
+                          "width": 1.5
+                        },
+                        "fill": [
+                          {
+                            "color": {
+                              "style": "accent_soft"
+                            },
+                            "type": "color"
+                          }
+                        ],
+                        "radius": {
+                          "bottomEnd": 14,
+                          "bottomStart": 14,
+                          "topEnd": 14,
+                          "topStart": 14
+                        }
+                      },
+                      "type": "option",
+                      "value": "rose",
+                      "width": "fill"
+                    },
+                    {
+                      "border": {
+                        "color": {
+                          "style": "line"
+                        },
+                        "width": 1.5
+                      },
+                      "children": [
+                        {
+                          "align": "center",
+                          "color": {
+                            "style": "muted"
+                          },
+                          "content": {
+                            "text": "034_t"
+                          },
+                          "height": "hug",
+                          "id": "034_t",
+                          "selected": {
+                            "color": {
+                              "style": "ink"
+                            },
+                            "style": "tile"
+                          },
+                          "style": "tile",
+                          "type": "text",
+                          "width": "fill"
+                        }
+                      ],
+                      "fill": [
+                        {
+                          "color": {
+                            "style": "surface"
+                          },
+                          "type": "color"
+                        }
+                      ],
+                      "group": "plant_kind",
+                      "height": {
+                        "fixed": 48
+                      },
+                      "id": "035_s",
+                      "layout": {
+                        "alignH": "center",
+                        "alignV": "center",
+                        "direction": "vertical",
+                        "gap": 0
+                      },
+                      "radius": {
+                        "bottomEnd": 14,
+                        "bottomStart": 14,
+                        "topEnd": 14,
+                        "topStart": 14
+                      },
+                      "selected": {
+                        "border": {
+                          "color": {
+                            "style": "accent"
+                          },
+                          "width": 1.5
+                        },
+                        "fill": [
+                          {
+                            "color": {
+                              "style": "accent_soft"
+                            },
+                            "type": "color"
+                          }
+                        ],
+                        "radius": {
+                          "bottomEnd": 14,
+                          "bottomStart": 14,
+                          "topEnd": 14,
+                          "topStart": 14
+                        }
+                      },
+                      "type": "option",
+                      "value": "other",
+                      "width": "fill"
+                    }
+                  ],
+                  "height": "hug",
+                  "id": "036_s",
+                  "layout": {
+                    "alignH": "start",
+                    "alignV": "start",
+                    "direction": "horizontal",
+                    "gap": 8
+                  },
+                  "type": "stack",
+                  "width": "fill"
+                }
+              ],
+              "height": "hug",
+              "id": "037_s",
+              "layout": {
+                "alignH": "start",
+                "alignV": "start",
+                "direction": "vertical",
+                "gap": 8
+              },
+              "margin": {
+                "bottom": 0,
+                "end": 0,
+                "start": 0,
+                "top": 22
+              },
+              "type": "stack",
+              "width": "fill"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "align": "start",
+                      "color": {
+                        "style": "faint"
+                      },
+                      "content": {
+                        "otherwise": "008_t",
+                        "switch": [
+                          {
+                            "text": "008_t.case_0",
+                            "when": {
+                              "left": {
+                                "variable": "plant_kind"
+                              },
+                              "op": "eq",
+                              "right": "other"
+                            }
+                          }
+                        ]
+                      },
+                      "height": "hug",
+                      "id": "008_t",
+                      "style": "label",
+                      "type": "text",
+                      "width": "fill"
+                    },
+                    {
+                      "border": {
+                        "color": {
+                          "style": "line"
+                        },
+                        "width": 1.5
+                      },
+                      "color": {
+                        "style": "ink"
+                      },
+                      "fill": [
+                        {
+                          "color": {
+                            "style": "surface"
+                          },
+                          "type": "color"
+                        }
+                      ],
+                      "height": {
+                        "fixed": 56
+                      },
+                      "id": "038_t",
+                      "padding": {
+                        "bottom": 0,
+                        "end": 16,
+                        "start": 16,
+                        "top": 0
+                      },
+                      "placeholder": "038_t.placeholder",
+                      "radius": {
+                        "bottomEnd": 16,
+                        "bottomStart": 16,
+                        "topEnd": 16,
+                        "topStart": 16
+                      },
+                      "style": "input",
+                      "type": "text_input",
+                      "variable": "plant_name",
+                      "width": "fill"
+                    }
+                  ],
+                  "height": "hug",
+                  "id": "039_s",
+                  "layout": {
+                    "alignH": "start",
+                    "alignV": "start",
+                    "direction": "vertical",
+                    "gap": 6
+                  },
+                  "type": "stack",
+                  "width": "fill"
+                },
+                {
+                  "children": [
+                    {
+                      "align": "start",
+                      "color": {
+                        "style": "faint"
+                      },
+                      "content": {
+                        "text": "040_t"
+                      },
+                      "height": "hug",
+                      "id": "040_t",
+                      "style": "label",
+                      "type": "text",
+                      "width": "fill"
+                    },
+                    {
+                      "border": {
+                        "color": {
+                          "style": "line"
+                        },
+                        "width": 1.5
+                      },
+                      "color": {
+                        "style": "ink"
+                      },
+                      "fill": [
+                        {
+                          "color": {
+                            "style": "surface"
+                          },
+                          "type": "color"
+                        }
+                      ],
+                      "height": {
+                        "fixed": 56
+                      },
+                      "id": "041_t",
+                      "padding": {
+                        "bottom": 0,
+                        "end": 16,
+                        "start": 16,
+                        "top": 0
+                      },
+                      "placeholder": "041_t.placeholder",
+                      "radius": {
+                        "bottomEnd": 16,
+                        "bottomStart": 16,
+                        "topEnd": 16,
+                        "topStart": 16
+                      },
+                      "style": "input",
+                      "type": "text_input",
+                      "variable": "user_name",
+                      "width": "fill"
+                    }
+                  ],
+                  "height": "hug",
+                  "id": "042_s",
+                  "layout": {
+                    "alignH": "start",
+                    "alignV": "start",
+                    "direction": "vertical",
+                    "gap": 6
+                  },
+                  "type": "stack",
+                  "width": "fill"
+                }
+              ],
+              "height": "hug",
+              "id": "043_s",
+              "layout": {
+                "alignH": "start",
+                "alignV": "start",
+                "direction": "vertical",
+                "gap": 14
+              },
+              "margin": {
+                "bottom": 0,
+                "end": 0,
+                "start": 0,
+                "top": 18
+              },
+              "type": "stack",
+              "width": "fill"
+            }
+          ],
+          "height": "hug",
+          "id": "044_s",
+          "layout": {
+            "alignH": "start",
+            "alignV": "start",
+            "direction": "vertical",
+            "gap": 0
+          },
+          "margin": {
+            "bottom": 0,
+            "end": 0,
+            "start": 0,
+            "top": -40
+          },
+          "padding": {
+            "bottom": 140,
+            "end": 24,
+            "start": 24,
+            "top": 0
+          },
+          "type": "stack",
+          "width": "fill"
+        }
+      ],
+      "fill": [
+        {
+          "color": {
+            "style": "bg"
+          },
+          "type": "color"
+        }
+      ],
+      "footer": {
+        "children": [
+          {
+            "children": [
+              {
+                "align": "center",
+                "color": {
+                  "style": "on_accent"
+                },
+                "content": {
+                  "text": "045_t"
+                },
+                "height": "hug",
+                "id": "045_t",
+                "style": "btn",
+                "type": "text",
+                "width": "fill"
+              }
+            ],
+            "fill": [
+              {
+                "color": {
+                  "style": "accent"
+                },
+                "type": "color"
+              }
+            ],
+            "height": {
+              "fixed": 56
+            },
+            "id": "046_s",
+            "layout": {
+              "alignH": "center",
+              "alignV": "center",
+              "direction": "vertical",
+              "gap": 0
+            },
+            "onTap": [
+              {
+                "do": "go_to",
+                "screen": "paywall"
+              }
+            ],
+            "radius": {
+              "bottomEnd": 18,
+              "bottomStart": 18,
+              "topEnd": 18,
+              "topStart": 18
+            },
+            "type": "stack",
+            "width": "fill"
+          }
+        ],
+        "fill": [
+          {
+            "color": {
+              "style": "bg"
+            },
+            "type": "color"
+          }
+        ],
+        "height": "hug",
+        "id": "047_s",
+        "layout": {
+          "alignH": "center",
+          "alignV": "end",
+          "direction": "vertical",
+          "gap": 16
+        },
+        "padding": {
+          "bottom": 34,
+          "end": 24,
+          "start": 24,
+          "top": 12
+        },
+        "type": "footer",
+        "width": "fill"
+      },
+      "id": "your_garden",
+      "layout": {
+        "alignH": "start",
+        "alignV": "start",
+        "direction": "vertical",
+        "gap": 0
+      },
+      "name": "Your garden",
+      "padding": {
+        "bottom": 12,
+        "end": 12,
+        "start": 12,
+        "top": 12
+      },
+      "products": [],
+      "safeArea": false,
+      "scrollable": true,
+      "statusBar": "hidden"
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "color": {
+                    "style": "faint"
+                  },
+                  "icon": "X:bold",
+                  "id": "048_i",
+                  "size": 14,
+                  "type": "icon"
+                }
+              ],
+              "fill": [
+                {
+                  "color": {
+                    "style": "surface"
+                  },
+                  "type": "color"
+                }
+              ],
+              "height": {
+                "fixed": 30
+              },
+              "id": "049_s",
+              "layout": {
+                "alignH": "center",
+                "alignV": "center",
+                "direction": "vertical",
+                "gap": 0
+              },
+              "radius": {
+                "bottomEnd": 15,
+                "bottomStart": 15,
+                "topEnd": 15,
+                "topStart": 15
+              },
+              "type": "stack",
+              "width": {
+                "fixed": 30
+              }
+            }
+          ],
+          "height": {
+            "fixed": 44
+          },
+          "id": "close_btn",
+          "layout": {
+            "alignH": "center",
+            "alignV": "center",
+            "direction": "vertical",
+            "gap": 0
+          },
+          "onTap": [
+            {
+              "do": "close"
+            }
+          ],
+          "type": "stack",
+          "width": {
+            "fixed": 44
+          }
+        },
+        {
+          "children": [
+            {
+              "align": "center",
+              "color": {
+                "hex": "#ffffff",
+                "opacity": 1
+              },
+              "content": {
+                "text": "080_t"
+              },
+              "font": {
+                "letterSpacing": -1.2,
+                "lineHeight": 0.9375,
+                "size": 48,
+                "weight": 700
+              },
+              "height": "hug",
+              "id": "080_t",
+              "type": "text",
+              "width": "fill"
+            },
+            {
+              "align": "center",
+              "color": {
+                "style": "on_trial"
+              },
+              "content": {
+                "text": "081_t"
+              },
+              "height": "hug",
+              "id": "081_t",
+              "margin": {
+                "bottom": 0,
+                "end": 0,
+                "start": 0,
+                "top": 12
+              },
+              "style": "sub_l",
+              "type": "text",
+              "width": "fill"
+            }
+          ],
+          "height": "hug",
+          "id": "082_s",
+          "layout": {
+            "alignH": "start",
+            "alignV": "start",
+            "direction": "vertical",
+            "gap": 0
+          },
+          "padding": {
+            "bottom": 0,
+            "end": 24,
+            "start": 24,
+            "top": 0
+          },
+          "type": "stack",
+          "width": "fill"
+        },
+        {
+          "children": [
+            {
+              "border": {
+                "color": {
+                  "style": "line"
+                },
+                "width": 1.5
+              },
+              "children": [
+                {
+                  "align": "start",
+                  "color": {
+                    "style": "ink"
+                  },
+                  "content": {
+                    "text": "086_t"
+                  },
+                  "height": "hug",
+                  "id": "086_t",
+                  "style": "plan",
+                  "type": "text",
+                  "width": "fill"
+                },
+                {
+                  "align": "start",
+                  "color": {
+                    "style": "ink"
+                  },
+                  "content": {
+                    "text": "089_t"
+                  },
+                  "height": "hug",
+                  "id": "089_t",
+                  "margin": {
+                    "bottom": 0,
+                    "end": 0,
+                    "start": 0,
+                    "top": 4
+                  },
+                  "style": "price_l",
+                  "type": "text",
+                  "width": "fill"
+                },
+                {
+                  "align": "start",
+                  "color": {
+                    "style": "muted"
+                  },
+                  "content": {
+                    "text": "090_t"
+                  },
+                  "height": "hug",
+                  "id": "090_t",
+                  "margin": {
+                    "bottom": 0,
+                    "end": 0,
+                    "start": 0,
+                    "top": 0
+                  },
+                  "style": "caption",
+                  "type": "text",
+                  "width": "fill"
+                },
+                {
+                  "align": "start",
+                  "color": {
+                    "style": "ink"
+                  },
+                  "content": {
+                    "text": "087_t"
+                  },
+                  "height": "hug",
+                  "id": "087_t",
+                  "margin": {
+                    "bottom": 0,
+                    "end": 0,
+                    "start": 0,
+                    "top": 6
+                  },
+                  "style": "tile",
+                  "type": "text",
+                  "width": "fill"
+                }
+              ],
+              "fill": [
+                {
+                  "color": {
+                    "style": "surface"
+                  },
+                  "type": "color"
+                }
+              ],
+              "group": "plans",
+              "height": "hug",
+              "id": "094_s",
+              "layout": {
+                "alignH": "start",
+                "alignV": "start",
+                "direction": "vertical",
+                "gap": 3
+              },
+              "padding": {
+                "bottom": 14,
+                "end": 14,
+                "start": 14,
+                "top": 18
+              },
+              "product": "com.example.app.40y",
+              "radius": {
+                "bottomEnd": 20,
+                "bottomStart": 20,
+                "topEnd": 20,
+                "topStart": 20
+              },
+              "selected": {
+                "border": {
+                  "color": {
+                    "style": "accent"
+                  },
+                  "width": 2
+                },
+                "fill": [
+                  {
+                    "color": {
+                      "style": "accent_soft"
+                    },
+                    "type": "color"
+                  }
+                ],
+                "padding": {
+                  "bottom": 14,
+                  "end": 14,
+                  "start": 14,
+                  "top": 18
+                },
+                "radius": {
+                  "bottomEnd": 20,
+                  "bottomStart": 20,
+                  "topEnd": 20,
+                  "topStart": 20
+                }
+              },
+              "type": "product",
+              "width": "fill"
+            },
+            {
+              "border": {
+                "color": {
+                  "style": "line"
+                },
+                "width": 1.5
+              },
+              "children": [
+                {
+                  "children": [
+                    {
+                      "align": "center",
+                      "color": {
+                        "style": "on_trial"
+                      },
+                      "content": {
+                        "text": "trial_badge_t"
+                      },
+                      "height": "hug",
+                      "id": "trial_badge_t",
+                      "style": "badge",
+                      "type": "text",
+                      "width": "hug"
+                    }
+                  ],
+                  "fill": [
+                    {
+                      "color": {
+                        "style": "trial"
+                      },
+                      "type": "color"
+                    }
+                  ],
+                  "height": {
+                    "fixed": 20
+                  },
+                  "id": "trial_badge",
+                  "layout": {
+                    "alignH": "center",
+                    "alignV": "center",
+                    "direction": "vertical",
+                    "gap": 0
+                  },
+                  "padding": {
+                    "bottom": 0,
+                    "end": 8,
+                    "start": 8,
+                    "top": 0
+                  },
+                  "position": {
+                    "start": 12,
+                    "top": -10,
+                    "type": "absolute"
+                  },
+                  "radius": {
+                    "bottomEnd": 10,
+                    "bottomStart": 10,
+                    "topEnd": 10,
+                    "topStart": 10
+                  },
+                  "type": "stack",
+                  "visible": {
+                    "left": {
+                      "fact": "offer",
+                      "product": "com.example.app.10w.3d"
+                    },
+                    "op": "eq",
+                    "right": "free_trial"
+                  },
+                  "width": "hug"
+                },
+                {
+                  "align": "start",
+                  "color": {
+                    "style": "ink"
+                  },
+                  "content": {
+                    "otherwise": "097_t",
+                    "switch": [
+                      {
+                        "text": "097_t.case_0",
+                        "when": {
+                          "left": {
+                            "fact": "offer",
+                            "product": "com.example.app.10w.3d"
+                          },
+                          "op": "eq",
+                          "right": "free_trial"
+                        }
+                      }
+                    ]
+                  },
+                  "height": "hug",
+                  "id": "097_t",
+                  "style": "plan",
+                  "type": "text",
+                  "width": "fill"
+                },
+                {
+                  "align": "start",
+                  "color": {
+                    "style": "ink"
+                  },
+                  "content": {
+                    "otherwise": "w_price",
+                    "switch": [
+                      {
+                        "text": "w_price.case_0",
+                        "when": {
+                          "left": {
+                            "fact": "offer",
+                            "product": "com.example.app.10w.3d"
+                          },
+                          "op": "eq",
+                          "right": "free_trial"
+                        }
+                      }
+                    ]
+                  },
+                  "height": "hug",
+                  "id": "w_price",
+                  "margin": {
+                    "bottom": 0,
+                    "end": 0,
+                    "start": 0,
+                    "top": 4
+                  },
+                  "style": "price_l",
+                  "type": "text",
+                  "width": "fill"
+                },
+                {
+                  "align": "start",
+                  "color": {
+                    "style": "muted"
+                  },
+                  "content": {
+                    "otherwise": "w_per",
+                    "switch": [
+                      {
+                        "text": "w_per.case_0",
+                        "when": {
+                          "left": {
+                            "fact": "offer",
+                            "product": "com.example.app.10w.3d"
+                          },
+                          "op": "eq",
+                          "right": "free_trial"
+                        }
+                      }
+                    ]
+                  },
+                  "height": "hug",
+                  "id": "w_per",
+                  "margin": {
+                    "bottom": 0,
+                    "end": 0,
+                    "start": 0,
+                    "top": 0
+                  },
+                  "style": "caption",
+                  "type": "text",
+                  "width": "fill"
+                },
+                {
+                  "align": "start",
+                  "color": {
+                    "style": "ink"
+                  },
+                  "content": {
+                    "otherwise": "098_t",
+                    "switch": [
+                      {
+                        "text": "098_t.case_0",
+                        "when": {
+                          "left": {
+                            "fact": "offer",
+                            "product": "com.example.app.10w.3d"
+                          },
+                          "op": "eq",
+                          "right": "free_trial"
+                        }
+                      }
+                    ]
+                  },
+                  "height": "hug",
+                  "id": "098_t",
+                  "margin": {
+                    "bottom": 0,
+                    "end": 0,
+                    "start": 0,
+                    "top": 6
+                  },
+                  "selected": {
+                    "style": "label"
+                  },
+                  "style": "tile",
+                  "type": "text",
+                  "width": "fill"
+                }
+              ],
+              "default": true,
+              "fill": [
+                {
+                  "color": {
+                    "style": "surface"
+                  },
+                  "type": "color"
+                }
+              ],
+              "group": "plans",
+              "height": "hug",
+              "id": "103_s",
+              "layout": {
+                "alignH": "start",
+                "alignV": "start",
+                "direction": "vertical",
+                "gap": 3
+              },
+              "padding": {
+                "bottom": 14,
+                "end": 14,
+                "start": 14,
+                "top": 18
+              },
+              "product": "com.example.app.10w.3d",
+              "radius": {
+                "bottomEnd": 20,
+                "bottomStart": 20,
+                "topEnd": 20,
+                "topStart": 20
+              },
+              "selected": {
+                "border": {
+                  "color": {
+                    "style": "accent"
+                  },
+                  "width": 2
+                },
+                "fill": [
+                  {
+                    "color": {
+                      "style": "accent_soft"
+                    },
+                    "type": "color"
+                  }
+                ],
+                "padding": {
+                  "bottom": 14,
+                  "end": 14,
+                  "start": 14,
+                  "top": 18
+                },
+                "radius": {
+                  "bottomEnd": 20,
+                  "bottomStart": 20,
+                  "topEnd": 20,
+                  "topStart": 20
+                }
+              },
+              "type": "product",
+              "width": "fill"
+            }
+          ],
+          "height": "hug",
+          "id": "104_s",
+          "layout": {
+            "alignH": "start",
+            "alignV": "start",
+            "direction": "horizontal",
+            "gap": 10
+          },
+          "margin": {
+            "top": 300
+          },
+          "padding": {
+            "bottom": 0,
+            "end": 16,
+            "start": 16,
+            "top": 12
+          },
+          "type": "stack",
+          "width": "fill"
+        }
+      ],
+      "fill": [
+        {
+          "asset": "95259576299af37f01170ab5c64fbfdcf0563eb13ec7fe42da8b2cfc15773bc5",
+          "loop": true,
+          "poster": "0e3a6b9e6efa68ce2ee21a210635191f54852b5692068114b6618f544a2d3fef",
+          "type": "video"
+        }
+      ],
+      "footer": {
+        "children": [
+          {
+            "children": [
+              {
+                "align": "center",
+                "color": {
+                  "style": "on_accent"
+                },
+                "content": {
+                  "otherwise": "070_t",
+                  "switch": [
+                    {
+                      "text": "070_t.case_0",
+                      "when": {
+                        "all": [
+                          {
+                            "left": {
+                              "variable": "plans"
+                            },
+                            "op": "eq",
+                            "right": "com.example.app.10w.3d"
+                          },
+                          {
+                            "left": {
+                              "fact": "offer",
+                              "product": "com.example.app.10w.3d"
+                            },
+                            "op": "eq",
+                            "right": "free_trial"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                "height": "hug",
+                "id": "070_t",
+                "style": "btn",
+                "type": "text",
+                "width": "fill"
+              }
+            ],
+            "fill": [
+              {
+                "color": {
+                  "style": "accent"
+                },
+                "type": "color"
+              }
+            ],
+            "height": {
+              "fixed": 56
+            },
+            "id": "071_s",
+            "layout": {
+              "alignH": "center",
+              "alignV": "center",
+              "direction": "vertical",
+              "gap": 0
+            },
+            "onTap": [
+              {
+                "do": "purchase",
+                "product": {
+                  "selected": "plans"
+                }
+              }
+            ],
+            "radius": {
+              "bottomEnd": 18,
+              "bottomStart": 18,
+              "topEnd": 18,
+              "topStart": 18
+            },
+            "type": "stack",
+            "width": "fill"
+          },
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "align": "center",
+                    "color": {
+                      "style": "faint"
+                    },
+                    "content": {
+                      "text": "073_t"
+                    },
+                    "height": "hug",
+                    "id": "073_t",
+                    "style": "small",
+                    "type": "text",
+                    "width": "hug"
+                  }
+                ],
+                "height": {
+                  "fixed": 32
+                },
+                "id": "074_s",
+                "layout": {
+                  "alignH": "center",
+                  "alignV": "center",
+                  "direction": "vertical",
+                  "gap": 0
+                },
+                "onTap": [
+                  {
+                    "do": "restore"
+                  }
+                ],
+                "type": "stack",
+                "width": "hug"
+              },
+              {
+                "children": [
+                  {
+                    "align": "center",
+                    "color": {
+                      "style": "faint"
+                    },
+                    "content": {
+                      "text": "075_t"
+                    },
+                    "height": "hug",
+                    "id": "075_t",
+                    "style": "small",
+                    "type": "text",
+                    "width": "hug"
+                  }
+                ],
+                "height": {
+                  "fixed": 32
+                },
+                "id": "076_s",
+                "layout": {
+                  "alignH": "center",
+                  "alignV": "center",
+                  "direction": "vertical",
+                  "gap": 0
+                },
+                "onTap": [
+                  {
+                    "do": "open_url",
+                    "url": "076_s.url"
+                  }
+                ],
+                "type": "stack",
+                "width": "hug"
+              },
+              {
+                "children": [
+                  {
+                    "align": "center",
+                    "color": {
+                      "style": "faint"
+                    },
+                    "content": {
+                      "text": "077_t"
+                    },
+                    "height": "hug",
+                    "id": "077_t",
+                    "style": "small",
+                    "type": "text",
+                    "width": "hug"
+                  }
+                ],
+                "height": {
+                  "fixed": 32
+                },
+                "id": "078_s",
+                "layout": {
+                  "alignH": "center",
+                  "alignV": "center",
+                  "direction": "vertical",
+                  "gap": 0
+                },
+                "onTap": [
+                  {
+                    "do": "open_url",
+                    "url": "078_s.url"
+                  }
+                ],
+                "type": "stack",
+                "width": "hug"
+              }
+            ],
+            "height": "hug",
+            "id": "079_s",
+            "layout": {
+              "alignH": "center",
+              "alignV": "center",
+              "direction": "horizontal",
+              "gap": 20
+            },
+            "type": "stack",
+            "width": "fill"
+          }
+        ],
+        "fill": [
+          {
+            "color": {
+              "style": "bg"
+            },
+            "type": "color"
+          }
+        ],
+        "height": "hug",
+        "id": "pay_footer",
+        "layout": {
+          "alignH": "center",
+          "alignV": "end",
+          "direction": "vertical",
+          "gap": 8
+        },
+        "padding": {
+          "bottom": 0,
+          "end": 24,
+          "start": 24,
+          "top": 12
+        },
+        "type": "footer",
+        "width": "fill"
+      },
+      "id": "paywall",
+      "layout": {
+        "alignH": "start",
+        "alignV": "start",
+        "direction": "vertical",
+        "gap": 0
+      },
+      "name": "Paywall",
+      "padding": {
+        "bottom": 0,
+        "end": 0,
+        "start": 0,
+        "top": 0
+      },
+      "products": [
+        "com.example.app.40y",
+        "com.example.app.10w.3d"
+      ],
+      "safeArea": true,
+      "scrollable": true,
+      "statusBar": "hidden"
+    }
+  ],
+  "start": "welcome",
+  "styles": {
+    "colors": [
+      {
+        "dark": {
+          "hex": "#11151c",
+          "opacity": 1
+        },
+        "id": "bg",
+        "light": {
+          "hex": "#11151c",
+          "opacity": 1
+        },
+        "name": "Background"
+      },
+      {
+        "dark": {
+          "hex": "#161b24",
+          "opacity": 1
+        },
+        "id": "sheet",
+        "light": {
+          "hex": "#161b24",
+          "opacity": 1
+        },
+        "name": "Sheet"
+      },
+      {
+        "dark": {
+          "hex": "#1a212c",
+          "opacity": 1
+        },
+        "id": "surface",
+        "light": {
+          "hex": "#1a212c",
+          "opacity": 1
+        },
+        "name": "Surface"
+      },
+      {
+        "dark": {
+          "hex": "#2a3342",
+          "opacity": 1
+        },
+        "id": "line",
+        "light": {
+          "hex": "#2a3342",
+          "opacity": 1
+        },
+        "name": "Line"
+      },
+      {
+        "dark": {
+          "hex": "#3a4556",
+          "opacity": 1
+        },
+        "id": "line_strong",
+        "light": {
+          "hex": "#3a4556",
+          "opacity": 1
+        },
+        "name": "Line strong"
+      },
+      {
+        "dark": {
+          "hex": "#f1f6ff",
+          "opacity": 1
+        },
+        "id": "ink",
+        "light": {
+          "hex": "#f1f6ff",
+          "opacity": 1
+        },
+        "name": "Text"
+      },
+      {
+        "dark": {
+          "hex": "#aab7c9",
+          "opacity": 1
+        },
+        "id": "muted",
+        "light": {
+          "hex": "#aab7c9",
+          "opacity": 1
+        },
+        "name": "Text secondary"
+      },
+      {
+        "dark": {
+          "hex": "#8894a6",
+          "opacity": 1
+        },
+        "id": "faint",
+        "light": {
+          "hex": "#8894a6",
+          "opacity": 1
+        },
+        "name": "Text tertiary"
+      },
+      {
+        "dark": {
+          "hex": "#00cfff",
+          "opacity": 1
+        },
+        "id": "accent",
+        "light": {
+          "hex": "#00cfff",
+          "opacity": 1
+        },
+        "name": "Accent"
+      },
+      {
+        "dark": {
+          "hex": "#0e2a36",
+          "opacity": 1
+        },
+        "id": "accent_soft",
+        "light": {
+          "hex": "#0e2a36",
+          "opacity": 1
+        },
+        "name": "Accent soft"
+      },
+      {
+        "dark": {
+          "hex": "#021018",
+          "opacity": 1
+        },
+        "id": "on_accent",
+        "light": {
+          "hex": "#021018",
+          "opacity": 1
+        },
+        "name": "On accent"
+      },
+      {
+        "dark": {
+          "hex": "#ffc857",
+          "opacity": 1
+        },
+        "id": "gold",
+        "light": {
+          "hex": "#ffc857",
+          "opacity": 1
+        },
+        "name": "Offer"
+      },
+      {
+        "dark": {
+          "hex": "#2a2415",
+          "opacity": 1
+        },
+        "id": "gold_soft",
+        "light": {
+          "hex": "#2a2415",
+          "opacity": 1
+        },
+        "name": "Offer soft"
+      },
+      {
+        "dark": {
+          "hex": "#ff4d5e",
+          "opacity": 1
+        },
+        "id": "trial",
+        "light": {
+          "hex": "#ff4d5e",
+          "opacity": 1
+        },
+        "name": "Trial"
+      },
+      {
+        "dark": {
+          "hex": "#ffffff",
+          "opacity": 1
+        },
+        "id": "on_trial",
+        "light": {
+          "hex": "#ffffff",
+          "opacity": 1
+        },
+        "name": "On trial"
+      }
+    ],
+    "fonts": [
+      {
+        "family": "System",
+        "source": "system"
+      }
+    ],
+    "text": [
+      {
+        "id": "display",
+        "letterSpacing": -1,
+        "lineHeight": 1.088235294117647,
+        "name": "Display",
+        "size": 34,
+        "weight": 600
+      },
+      {
+        "id": "h1",
+        "letterSpacing": -0.8,
+        "lineHeight": 1.1333333333333333,
+        "name": "H1",
+        "size": 30,
+        "weight": 600
+      },
+      {
+        "id": "h2",
+        "letterSpacing": -0.8,
+        "lineHeight": 1.1428571428571428,
+        "name": "H2",
+        "size": 28,
+        "weight": 600
+      },
+      {
+        "id": "brand",
+        "letterSpacing": 5,
+        "lineHeight": 1.2307692307692308,
+        "name": "Brand",
+        "size": 13,
+        "weight": 700
+      },
+      {
+        "id": "body",
+        "lineHeight": 1.4375,
+        "name": "Body",
+        "size": 16,
+        "weight": 400
+      },
+      {
+        "id": "body_s",
+        "lineHeight": 1.4,
+        "name": "Body small",
+        "size": 15,
+        "weight": 400
+      },
+      {
+        "id": "body_m",
+        "lineHeight": 1.3333333333333333,
+        "name": "Body medium",
+        "size": 15,
+        "weight": 500
+      },
+      {
+        "id": "btn",
+        "lineHeight": 1.2941176470588236,
+        "name": "Button",
+        "size": 17,
+        "weight": 600
+      },
+      {
+        "id": "tile",
+        "lineHeight": 1.2857142857142858,
+        "name": "Tile",
+        "size": 14,
+        "weight": 600
+      },
+      {
+        "id": "label",
+        "lineHeight": 1.3333333333333333,
+        "name": "Label",
+        "size": 12,
+        "weight": 500
+      },
+      {
+        "id": "input",
+        "lineHeight": 1.2941176470588236,
+        "name": "Input",
+        "size": 17,
+        "weight": 500
+      },
+      {
+        "id": "plan",
+        "lineHeight": 1.25,
+        "name": "Plan",
+        "size": 16,
+        "weight": 600
+      },
+      {
+        "id": "price",
+        "lineHeight": 1.2352941176470589,
+        "name": "Price",
+        "size": 17,
+        "weight": 600
+      },
+      {
+        "id": "small",
+        "lineHeight": 1.3076923076923077,
+        "name": "Small",
+        "size": 13,
+        "weight": 400
+      },
+      {
+        "id": "caption",
+        "lineHeight": 1.25,
+        "name": "Caption",
+        "size": 12,
+        "weight": 400
+      },
+      {
+        "id": "badge",
+        "letterSpacing": 0.5,
+        "lineHeight": 1.2727272727272727,
+        "name": "Badge",
+        "size": 11,
+        "weight": 700
+      },
+      {
+        "id": "display_x_l",
+        "letterSpacing": -1.2,
+        "lineHeight": 1.0714285714285714,
+        "name": "Display XL",
+        "size": 42,
+        "weight": 700
+      },
+      {
+        "id": "sub_l",
+        "lineHeight": 1.3157894736842106,
+        "name": "Subtitle L",
+        "size": 19,
+        "weight": 600
+      },
+      {
+        "id": "price_l",
+        "lineHeight": 1.1538461538461537,
+        "name": "Price L",
+        "size": 26,
+        "weight": 700
+      }
+    ]
+  },
+  "translations": {
+    "001_t": {
+      "ar": "SAMPLE",
+      "de": "SAMPLE",
+      "en": "SAMPLE",
+      "ru": "SAMPLE"
+    },
+    "002_t": {
+      "ar": "ملاحظات ونصائح لنباتاتك.",
+      "de": "Notizen und Tipps für deine Pflanzen.",
+      "en": "Notes and reminders for your plants.",
+      "ru": "Заметки и советы для ваших растений."
+    },
+    "003_t": {
+      "ar": "خطّط لحديقتك واختر وقتًا مناسبًا لسقيها.",
+      "de": "Plane deinen Garten. Wähle eine Zeit zum Gießen.",
+      "en": "Plan your garden. Pick a time for when to water it.",
+      "ru": "Спланируйте сад. Выберите время, когда его поливать."
+    },
+    "004_t": {
+      "ar": "ابدأ",
+      "de": "Los geht’s",
+      "en": "Get started",
+      "ru": "Начать"
+    },
+    "008_t": {
+      "ar": "الاسم",
+      "de": "Name",
+      "en": "Name",
+      "ru": "Название"
+    },
+    "008_t.case_0": {
+      "ar": "النوع والاسم",
+      "de": "Art und Name",
+      "en": "Kind and name",
+      "ru": "Вид и название"
+    },
+    "011_t": {
+      "ar": "تخطٍّ",
+      "de": "Überspringen",
+      "en": "Skip",
+      "ru": "Пропустить"
+    },
+    "017_t": {
+      "ar": "أخبرنا عن حديقتك",
+      "de": "Erzähl uns von deinem Garten",
+      "en": "Tell us about your garden",
+      "ru": "Расскажите о своём саде"
+    },
+    "018_t": {
+      "ar": "يظهر في قائمتك وفي التذكير اليومي.",
+      "de": "Erscheint auf deiner Liste und in der Tageserinnerung.",
+      "en": "It goes on your list and daily reminder.",
+      "ru": "Это появится в списке и в ежедневном напоминании."
+    },
+    "019_t": {
+      "ar": "Fern",
+      "de": "Fern",
+      "en": "Fern",
+      "ru": "Fern"
+    },
+    "021_t": {
+      "ar": "Calathea",
+      "de": "Calathea",
+      "en": "Calathea",
+      "ru": "Calathea"
+    },
+    "023_t": {
+      "ar": "Aloe",
+      "de": "Aloe",
+      "en": "Aloe",
+      "ru": "Aloe"
+    },
+    "025_t": {
+      "ar": "Tulip",
+      "de": "Tulip",
+      "en": "Tulip",
+      "ru": "Tulip"
+    },
+    "028_t": {
+      "ar": "Orchid",
+      "de": "Orchid",
+      "en": "Orchid",
+      "ru": "Orchid"
+    },
+    "030_t": {
+      "ar": "Jasmine",
+      "de": "Jasmine",
+      "en": "Jasmine",
+      "ru": "Jasmine"
+    },
+    "032_t": {
+      "ar": "Rose",
+      "de": "Rose",
+      "en": "Rose",
+      "ru": "Rose"
+    },
+    "034_t": {
+      "ar": "أخرى",
+      "de": "Andere",
+      "en": "Other",
+      "ru": "Другая"
+    },
+    "038_t.placeholder": {
+      "ar": "مثل: بوسطن",
+      "de": "z. B. Boston",
+      "en": "e.g. Boston",
+      "ru": "напр. Boston"
+    },
+    "040_t": {
+      "ar": "اسمك",
+      "de": "Dein Name",
+      "en": "Your name",
+      "ru": "Ваше имя"
+    },
+    "041_t.placeholder": {
+      "ar": "Alex",
+      "de": "Alex",
+      "en": "Alex",
+      "ru": "Alex"
+    },
+    "045_t": {
+      "ar": "أنشئ حديقتي",
+      "de": "Meinen Garten anlegen",
+      "en": "Build my garden",
+      "ru": "Собрать мой сад"
+    },
+    "070_t": {
+      "ar": "متابعة",
+      "de": "Weiter",
+      "en": "Continue",
+      "ru": "Продолжить"
+    },
+    "070_t.case_0": {
+      "ar": "ابدأ التجربة المجانية",
+      "de": "Gratis testen",
+      "en": "Start free trial",
+      "ru": "Попробовать бесплатно"
+    },
+    "073_t": {
+      "ar": "استعادة",
+      "de": "Wiederherstellen",
+      "en": "Restore",
+      "ru": "Восстановить"
+    },
+    "075_t": {
+      "ar": "الشروط",
+      "de": "AGB",
+      "en": "Terms",
+      "ru": "Условия"
+    },
+    "076_s.url": {
+      "ar": "https://example.com/terms",
+      "de": "https://example.com/terms",
+      "en": "https://example.com/terms",
+      "ru": "https://example.com/terms"
+    },
+    "077_t": {
+      "ar": "الخصوصية",
+      "de": "Datenschutz",
+      "en": "Privacy",
+      "ru": "Конфиденциальность"
+    },
+    "078_s.url": {
+      "ar": "https://example.com/privacy",
+      "de": "https://example.com/privacy",
+      "en": "https://example.com/privacy",
+      "ru": "https://example.com/privacy"
+    },
+    "080_t": {
+      "ar": "اجعل حديقتك فريدة من نوعها",
+      "de": "Mach deinen Garten einzigartig",
+      "en": "Make your garden\none of a kind",
+      "ru": "Сделай свой сад уникальным"
+    },
+    "081_t": {
+      "ar": "حديقة تشبهك.",
+      "de": "Ein Garten, der zu dir passt.",
+      "en": "A garden that feels like you.",
+      "ru": "Сад, похожий на тебя."
+    },
+    "086_t": {
+      "ar": "سنوي",
+      "de": "Jährlich",
+      "en": "Yearly",
+      "ru": "Год"
+    },
+    "087_t": {
+      "ar": "{price_per_week} أسبوعيًا",
+      "de": "{price_per_week} pro Woche",
+      "en": "{price_per_week} per week",
+      "ru": "{price_per_week} в неделю"
+    },
+    "089_t": {
+      "ar": "{price}",
+      "de": "{price}",
+      "en": "{price}",
+      "ru": "{price}"
+    },
+    "090_t": {
+      "ar": "سنويًا",
+      "de": "pro Jahr",
+      "en": "per year",
+      "ru": "в год"
+    },
+    "097_t": {
+      "ar": "أسبوعي",
+      "de": "Wöchentlich",
+      "en": "Weekly",
+      "ru": "Неделя"
+    },
+    "097_t.case_0": {
+      "ar": "تجربة مجانية لمدة 3 أيام",
+      "de": "3 Tage gratis testen",
+      "en": "3-day free trial",
+      "ru": "3 дня бесплатно"
+    },
+    "098_t": {
+      "ar": "ألغِ في أي وقت",
+      "de": "Jederzeit kündbar",
+      "en": "Cancel anytime",
+      "ru": "Отмена в любой момент"
+    },
+    "098_t.case_0": {
+      "ar": "ثم {price} أسبوعيًا",
+      "de": "dann {price}/Woche",
+      "en": "then {price}/week",
+      "ru": "затем {price}/нед."
+    },
+    "trial_badge_t": {
+      "ar": "تجربة مجانية",
+      "de": "GRATIS TESTEN",
+      "en": "FREE TRIAL",
+      "ru": "БЕСПЛАТНО"
+    },
+    "w_per": {
+      "ar": "أسبوعيًا",
+      "de": "pro Woche",
+      "en": "per week",
+      "ru": "в неделю"
+    },
+    "w_per.case_0": {
+      "ar": "اليوم",
+      "de": "heute",
+      "en": "today",
+      "ru": "сегодня"
+    },
+    "w_price": {
+      "ar": "{price}",
+      "de": "{price}",
+      "en": "{price}",
+      "ru": "{price}"
+    },
+    "w_price.case_0": {
+      "ar": "$0",
+      "de": "$0",
+      "en": "$0",
+      "ru": "$0"
+    }
+  },
+  "variables": {
+    "plant_name": "",
+    "user_name": ""
+  }
+}

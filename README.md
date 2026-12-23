@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>Subscription infrastructure for your apps.</b><br>
-  The client side: every App Store purchase lands on the install that made it.
+  The client side: paywalls and onboardings from the console, purchases through StoreKit 2, and what each user has paid for.
 </p>
 
 <p align="center">
@@ -12,16 +12,27 @@
   <img src="https://img.shields.io/badge/dependencies-none-brightgreen.svg" alt="No dependencies">
 </p>
 
-apti SDK is a lightweight Swift package that connects your iOS app to [apti](https://apti.work). It registers each install as a profile, keeps the profile's attribution and custom fields current, and reports the purchases your app makes, so every signed notification the App Store sends to apti names the install it belongs to.
+apti SDK is a lightweight Swift package that connects your iOS app to [apti](https://apti.work). It runs the whole subscription side of the app: loads products, sells and restores through StoreKit 2, tells you what the user has access to, and shows the flows you make in the apti console: onboardings, quizzes and paywalls, drawn natively. It registers each install as a profile and keeps its attribution and custom fields current, so every signed notification the App Store sends to apti names the install it belongs to.
+
+The package has two libraries:
+
+| Library | What it does |
+| --- | --- |
+| `Apti` | profile, access levels, products, purchases and restores, placements, attribution. No UI |
+| `AptiUI` | draws the flows |
 
 It's native, has no dependencies and is built for Swift 6 strict concurrency.
 
 ## Why apti?
 
 - **One ledger behind every number.** apti checks the signature of every App Store notification first and keeps it exactly as it arrived. Subscription state, access and revenue are all worked out from that one history.
+- **The whole cycle in one package.** Products, purchases, restores, renewals, refunds, access and paywalls: no other purchase SDK is needed.
+- **Access that is there at once.** A purchase opens its access level on the device in the same moment, without waiting for the server, and stays open without a network.
 - **Purchases that know their install.** The profile id doubles as the `appAccountToken`, so Apple's own notifications name the profile.
 - **Attribution travels with the profile.** AppsFlyer conversion data is sent with it, once per change. The SDK asks Apple for the install's Apple Ads campaign itself and adds it.
-- **Works next to Adapty.** apti never buys anything: it doesn't finish transactions, doesn't listen to `Transaction.updates` and doesn't call `AppStore.sync()`. Your purchase SDK keeps deciding access.
+- **Flows without a release.** What a placement shows, to whom and in which test, is decided in the console. The flow is loaded ahead of time and kept on the device, so it opens at once and without a network too.
+- **Events by themselves.** Screens, taps, answers, paywalls and purchases of a flow reach apti with no code in the app.
+- **Works next to another purchase SDK too.** Until you turn its own purchases on, apti never buys anything: it doesn't finish transactions, doesn't listen to `Transaction.updates` and doesn't call `AppStore.sync()`.
 - **Nothing gets lost.** Every call returns at once. The work is written to disk first, survives relaunches and is retried until the server answers.
 - **Quiet on the device.** No IDFA and no tracking prompt. API keys, profile ids, transactions and tokens never reach the log. A privacy manifest is included.
 
@@ -29,42 +40,94 @@ It's native, has no dependencies and is built for Swift 6 strict concurrency.
 
 ### Swift Package Manager
 
-In Xcode, choose **File → Add Package Dependencies…**, paste this repository's URL and add the `Apti` library to your app target.
+In Xcode, choose **File → Add Package Dependencies…**, paste this repository's URL and add the `Apti` library to your app target, and `AptiUI` if the app shows flows.
 
 Or in `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/Anlapps/iOS-SDK.git", from: "0.2.0")
+    .package(url: "https://github.com/Anlapps/iOS-SDK.git", from: "0.3.0")
 ],
 targets: [
-    .target(name: "YourApp", dependencies: [.product(name: "Apti", package: "iOS-SDK")])
+    .target(name: "YourApp", dependencies: [
+        .product(name: "Apti", package: "iOS-SDK"),
+        .product(name: "AptiUI", package: "iOS-SDK")
+    ])
 ]
 ```
 
 ## Quick start
 
-You need your app's publishable key from apti: `pub_<app>_<32 hex>`. The examples use Adapty 4 and AppsFlyer; any purchase or attribution SDK works the same way.
+You need your app's publishable key from apti: `pub_<app>_<32 hex>`. Here apti sells. If another SDK sells in your app, see [Next to another purchase SDK](#next-to-another-purchase-sdk).
 
-### 1. Activate before Adapty
+### 1. Activate
+
+First thing at launch, in `didFinishLaunching` or the `App`'s `init`: the SDK listens to the App Store from there on.
 
 ```swift
 import Apti
 
-Apti.activate(with: Apti.Configuration(apiKey: "pub_<app>_<32 hex>"))
-
-var adapty = AdaptyConfiguration.builder(withAPIKey: adaptyKey)
-if let profileId = Apti.profileId {
-    // No accounts of your own: the profile id is both customerUserId and appAccountToken.
-    adapty = adapty.with(customerUserId: profileId, withAppAccountToken: Apti.appAccountToken)
-}
-Adapty.activate(with: adapty.build())
+Apti.delegate = subscriptions // see "Access"
+Apti.activate(with: Apti.Configuration(apiKey: "pub_<app>_<32 hex>")
+    .with(purchaseMode: .sdk)
+    .with(productAccess: ["com.example.pro.yearly": "premium"]))
 ```
 
-- **Your app has its own user ids?** Pass yours as `customerUserId` and keep `Apti.appAccountToken` beside it. Don't replace an existing `customerUserId`: in Adapty that merges profiles.
-- **`Apti.profileId` is `nil`** before `activate`, and while the Keychain can't be read (a launch before the first unlock after a reboot). Activate Adapty without it then. apti tries again on unlock, when the app comes back and when it becomes active.
+`productAccess` names the access level each product opens, as in the console. It's a safety net: a purchase then opens its access at once, even on a first launch without a network. What the console publishes comes first.
 
-### 2. Send attribution
+### 2. Sell
+
+```swift
+let products = try await Apti.getProducts(ids: ["com.example.pro.yearly", "com.example.pro.weekly"])
+
+switch await Apti.makePurchase(products[0]) {
+case .purchased: break          // the access is open already
+case .pending: break            // Ask to Buy: it comes to the delegate once approved
+case .cancelled: break
+case .failed(let error): show(error)
+}
+
+switch await Apti.restorePurchases() {
+case .restored, .cancelled: break
+case .nothingToRestore: show("Nothing to restore")
+case .failed(let error): show(error)
+}
+```
+
+A product has the price as the store writes it, the period, the price per another period (`displayPrice(per: .week)`) and the introductory offer, `nil` when this user can't have it. Products of a paywall from the console come with its placement: see [Flows](#flows).
+
+The SDK sets the `appAccountToken`, checks the signature, reports the transaction, finishes it and listens to `Transaction.updates` for everything that happens without the app.
+
+### 3. Access
+
+```swift
+if try await Apti.hasAccess(to: "premium") { … }
+
+let profile = try await Apti.getProfile()
+profile.accessLevels["premium"]  // isActive, expiresAt, willRenew, isTrial, isInGracePeriod, productId
+profile.subscriptions            // with their state: trial, active, grace, expired, refunded…
+profile.oneTimePurchases
+```
+
+The delegate hears of every change by itself, on the main actor, and gets the known profile as soon as it is set:
+
+```swift
+final class Subscriptions: AptiDelegate {
+    func didLoadLatestProfile(_ profile: Apti.Profile) {
+        isPremium = profile.hasAccess(to: "premium")
+    }
+}
+```
+
+| `AptiDelegate` | When |
+| --- | --- |
+| `didLoadLatestProfile` | the profile is known or changed: a purchase, a renewal, an end, a refund, a sign-in |
+| `didReceivePromotedPurchase` | a promoted purchase was tapped in the App Store; buys it unless you do something else |
+| `didReceiveTransaction` | a transaction that didn't come from `makePurchase`, for what only the app can give, such as coins |
+
+Whether a user has access is decided by the server, and by the device's own App Store transactions until the server has seen them. `getProfile` throws when neither can say: a first launch without a network by someone who has bought nothing on this device. Keep what you knew then.
+
+### 4. Send attribution
 
 ```swift
 // In AppsFlyer's onConversionDataSuccess
@@ -104,7 +167,127 @@ There's nothing to call. At launch the SDK reads the AdServices token, asks Appl
 - The token itself goes to apti too, as `asa_token`.
 - The simulator has no token, so test this on a device.
 
-### 3. Report purchases and restores
+### 5. Sign in, if the app has accounts
+
+```swift
+try await Apti.identify("user-42") // safe at every launch
+try await Apti.logout()
+```
+
+A user who already has a profile from another device gets that one: `Apti.profileId` changes, and what this device bought before the sign-in moves to them. After `logout` the device goes on with a new profile without access.
+
+Only `identify` signs a user in: a `customerUserId` set with `updateProfile` is a note, and `logout` with nobody signed in changes nothing. After a reinstall the device keeps its profile but not the sign-in, so call `identify` at every launch while the user is signed in.
+
+## Flows
+
+A placement is a place in your app, such as `onboarding`. The console decides what each user gets there.
+
+### Show a flow
+
+```swift
+import Apti
+import AptiUI
+
+// At launch, right after activate: what these placements show is on the device before it is needed.
+Apti.preloadPlacements(["onboarding", "main"])
+
+let placement = try await Apti.getPlacement("onboarding")
+switch placement.content {
+case .flow:
+    let configuration = try await AptiUI.getFlowConfiguration(for: placement)
+    present(AptiUI.flowController(with: configuration, delegate: self), animated: true)
+case .customPaywall(let paywall):
+    showOwnPaywall(products: try await Apti.getProducts(for: placement), config: paywall.remoteConfig)
+case .none:
+    break // Nothing for this user here.
+}
+```
+
+In SwiftUI, `AptiFlowView` shows a configuration inside your own cover, and `.aptiFlow($configuration, …)` presents it over the whole screen and takes it away at the end.
+
+A flow follows the device's language, or the one passed as `locale`. When a flow ends, the controller dismisses itself; implement `didFinish` to decide that yourself.
+
+| `AptiFlowControllerDelegate` | When |
+| --- | --- |
+| `didSend event` | every event of the flow, already on its way to apti: for your own analytics |
+| `didStartPurchase`, `didFinishPurchase`, `didFinishRestore` | around the store; the flow tells the user how it went by itself |
+| `open url` | a link was tapped; opens it unless you do |
+| `didFinish result` | the flow is over: `.completed` or `.closed`, both with the user's `answers` |
+
+`controller.answers` has the answers given so far, for example at each `screen_view`.
+
+### Who buys in a flow
+
+**The SDK itself** in `.sdk` mode: leave `purchaseHandler` out. `didFinishPurchase` tells you how it went.
+
+**Another purchase SDK** (the default mode, `.app`). Pass a `PurchaseHandler`; the flow calls it, shows the progress and the result, and sends the events:
+
+```swift
+struct Store: Apti.PurchaseHandler {
+    func purchase(_ product: Apti.Product) async -> Apti.PurchaseOutcome {
+        do {
+            let result = try await Adapty.makePurchase(product: adaptyProduct(product.id))
+            if result.isPurchaseCancelled { return .cancelled }
+            if result.isPurchasePending { return .pending }
+            return .purchased(result.signedTransaction)
+        } catch { return .failed(error) }
+    }
+
+    func restore() async -> Apti.RestoreOutcome { … }
+}
+```
+
+### Your own paywall
+
+For a `customPaywall` placement you draw the screen. Tell apti when it is shown and buy through the SDK, so its events are complete:
+
+```swift
+Apti.logShowPaywall(placement)
+let outcome = await Apti.makePurchase(product, in: placement) // and `handler: store` in .app mode
+```
+
+### Remote config and A/B tests
+
+Every placement may have a remote config, whatever it shows, a flow or nothing included:
+
+```swift
+struct Switches: Decodable { var showOnboarding: Bool? }
+let switches = try placement.remoteConfig(as: Switches.self) // or placement.remoteConfig["showOnboarding"]
+```
+
+`placement.ruleId` and `placement.variantId` name the audience's rule and the variant this user got, for your own analytics.
+
+### Without a network
+
+What a placement showed last is kept on the device. For the very first launch, put the fallback file from the console into the app and update it with every release:
+
+```swift
+Apti.setFallback(fileURL: Bundle.main.url(forResource: "apti_fallback", withExtension: "json")!)
+```
+
+The SDK looks in this order: what it asked for a moment ago, the server, what the placement showed last, the published settings kept on the device, the fallback file. `getPlacement` throws only when none of them has anything. The wait for the server is set in the console; `loadTimeout` changes it for one call.
+
+## Next to another purchase SDK
+
+In the default mode, `.app`, your purchase SDK sells and decides access, and apti keeps the ledger. The example uses Adapty 4; any other works the same way.
+
+**Activate apti first:**
+
+```swift
+Apti.activate(with: Apti.Configuration(apiKey: "pub_<app>_<32 hex>"))
+
+var adapty = AdaptyConfiguration.builder(withAPIKey: adaptyKey)
+if let profileId = Apti.profileId {
+    // No accounts of your own: the profile id is both customerUserId and appAccountToken.
+    adapty = adapty.with(customerUserId: profileId, withAppAccountToken: Apti.appAccountToken)
+}
+Adapty.activate(with: adapty.build())
+```
+
+- **Your app has its own user ids?** Pass yours as `customerUserId` and keep `Apti.appAccountToken` beside it. Don't replace an existing `customerUserId`: in Adapty that merges profiles.
+- **`Apti.profileId` is `nil`** before `activate`, and while the Keychain can't be read (a launch before the first unlock after a reboot). Activate Adapty without it then. apti tries again on unlock, when the app comes back and when it becomes active.
+
+**Report purchases and restores:**
 
 ```swift
 let result = try await Adapty.makePurchase(product: product)
@@ -117,11 +300,7 @@ _ = try await Adapty.restorePurchases()
 Apti.reportRestore()
 ```
 
-Unverified transactions and transactions from an Xcode StoreKit configuration aren't reported, because the server can't verify them. Test purchases in the sandbox or TestFlight.
-
-### 4. Link the Adapty profile (optional)
-
-Keeps the numbers in both tools easy to reconcile:
+**Link the Adapty profile** (optional), to reconcile the numbers in both:
 
 ```swift
 if let adaptyProfileId = try? await Adapty.getProfile().profileId {
@@ -129,6 +308,24 @@ if let adaptyProfileId = try? await Adapty.getProfile().profileId {
         .with(customAttribute: .string(adaptyProfileId), forKey: "adapty_profile_id"))
 }
 ```
+
+### Leaving it
+
+When apti is to sell instead, take the other SDK out and turn `.sdk` on in the same version: two SDKs must not finish the same transactions.
+
+| Adapty | apti |
+| --- | --- |
+| `Adapty.activate` | `Apti.activate` with `purchaseMode: .sdk` |
+| `getFlow` / `getPaywall`, `getPaywallProducts` | `getPlacement`, `getProducts(for:)` |
+| `makePurchase`, `restorePurchases` | the same names |
+| `getProfile`, `AdaptyDelegate.didLoadLatestProfile` | the same names; `accessLevels["premium"]?.isActive` too |
+| `identify`, `logout`, `updateProfile`, `updateAttribution` | the same names |
+| `logShowFlow` / `logShowPaywall` | `logShowPaywall`, only for a paywall you draw |
+| `AdaptyUI` | `AptiUI` |
+
+- **Users keep what they bought.** The SDK reads the App Store's own transactions, so an existing subscriber has access at the first launch of the new version, with nothing to restore. Access given by hand in the other service's console isn't in the App Store and doesn't come over.
+- **Set up first:** the products and their access levels in the console, and `productAccess` in the app.
+- **Integrations** the other service ran from its server (purchase events to analytics and ad networks) end with it. Move them before you ship.
 
 ## Profile fields
 
@@ -148,7 +345,7 @@ Apti.updateProfile(Apti.ProfileParameters()
 | String value | up to 1024 characters |
 | `customerUserId` | 1–256 characters |
 
-A value over a limit isn't sent, and a warning goes to the log.
+A value over a limit isn't sent, and a warning goes to the log. For signing in use `identify`, which also brings the user's existing profile; `customerUserId` here only writes the id down.
 
 ## Configuration
 
@@ -157,10 +354,14 @@ Every `with` returns a changed copy, as in `AdaptyConfiguration`.
 | Method | Default | What it does |
 | --- | --- | --- |
 | `with(serverURL:)` | `https://apti.work/v1` | another `/v1` base, for example your own domain |
+| `with(cdnURL:)` | apti's CDN | where the published flows and their files are |
+| `with(purchaseMode:)` | `.app` | who buys: `.app`, your purchase SDK, or `.sdk`, the SDK through StoreKit 2 |
+| `with(productAccess:)` | none | the access level each product opens, until the console says it |
 | `with(existingProfileId:)` | none | reads the profile id an earlier integration stored; see below |
 | `with(installDate:)` | `nil` | your own install date |
 | `with(appleSearchAdsTokenCollection:)` | `true` | whether to read the Apple Search Ads token and ask Apple for the install's Apple Ads campaign |
 | `with(logLevel:)` | `.warning` | the lowest level written to the system log |
+| `with(unreleasedFlows:)` | `false` | whether the sandbox also shows flows published for an SDK that is not released yet; for a build with that SDK, never in production |
 
 The install date is taken in this order: `installDate` from the configuration, then `AppTransaction.originalPurchaseDate` (so shipping the SDK to an app with existing users doesn't look like a wave of new installs), then the first launch with the SDK.
 
@@ -187,6 +388,8 @@ So a launch in the background before the first unlock never splits one person in
 
 - **Registration** runs at every launch and after `updateProfile` or `updateAttribution`. Calls within 2 seconds of each other become one request, and registration always goes before reports.
 - **Apple Ads** is looked up at launch until Apple answers. While Apple has no record yet, the SDK asks three times, 5 seconds apart, then again on the next launch. After five launches without a record it stops asking. If AppsFlyer data was sent by an earlier SDK version, the Apple fields are added with AppsFlyer's next callback, so they never replace it.
+- **Transactions from an Xcode StoreKit configuration** open their access on the device and are never sent: the server can't verify them. Test the server's side in the sandbox or TestFlight.
+- **Access** is asked of the server at launch, after a purchase, when a level ends and when the app comes back, and kept on the device. A purchase the server hasn't seen yet counts from the first moment.
 - **A purchase snapshot** is taken at launch: the newest verified transaction of each chain StoreKit knows. Each transaction is sent once per install.
 - **Reports are queued on disk** before anything is sent. The queue keeps at most 100 reports for up to 30 days.
 - **Retries** follow the server's rules: jittered backoff of up to 30 seconds within a pass, and `Retry-After` is honored in full. Another pass runs at launch, when the app comes back or becomes active, on a new call, and every 20 seconds after a temporary failure while the app is alive.
@@ -204,7 +407,9 @@ What the SDK sends with the profile:
 - your `customerUserId` and custom attributes;
 - signed App Store transactions.
 
-Besides apti, the SDK calls only Apple's attribution API (`api-adservices.apple.com`), and sends it nothing but the AdServices token. It doesn't read the IDFA and doesn't ask for tracking permission. `PrivacyInfo.xcprivacy` declares device ID, purchase history and advertising data, all for analytics, none linked to the user or used for tracking.
+What it sends about a flow: the screens seen, the buttons tapped, the paywalls shown, purchases and restores, and, when a flow is completed, the answers the user gave, text typed into its fields included. If a flow asks for a name or other personal data, say so in the app's own privacy answers.
+
+Besides apti and its CDN, the SDK calls only Apple's attribution API (`api-adservices.apple.com`), and sends it nothing but the AdServices token. It doesn't read the IDFA and doesn't ask for tracking permission. `PrivacyInfo.xcprivacy` declares device ID, purchase history, product interaction and advertising data, all for analytics, none linked to the user or used for tracking.
 
 What it keeps on the device:
 
@@ -212,6 +417,7 @@ What it keeps on the device:
 | --- | --- |
 | Keychain, service `<bundle id>.apti` | the profile id and the first launch date; `AfterFirstUnlock`, not synced |
 | `Application Support/<bundle id>/apti/state.json` | the report queue, fields the server hasn't accepted yet, what has already been sent, and Apple's attribution answer |
+| `Application Support/<bundle id>/apti/flows/` | the last known access, what the placements showed, events not sent yet |
 
 This layout is a contract: later versions of the SDK read the same data, so the person stays the same profile.
 

@@ -20,6 +20,8 @@ struct EngineDependencies: Sendable {
     /// `nil`: no timed retry; the next trigger tries again.
     let retryInterval: TimeInterval?
     let log: Log
+    /// How long StoreKit's history is waited for.
+    var historyWait: TimeInterval = 15
 }
 
 /// The one place that talks to the server. Work goes in one pass at a time:
@@ -53,6 +55,22 @@ actor Engine {
     var cachedAppleAdsToken: (task: Task<String?, Never>, readAt: Date)?
     /// The running lookup of the install's Apple Ads record.
     var appleAdsLookup: Task<Void, Never>?
+    /// The launch has begun: the state is claimed, and a pass may run.
+    var hasStarted = false
+    /// Whether this launch's registration was answered: the server knows the profile.
+    var isRegistered = false
+    /// The registration is on its way: another one is not needed.
+    var isRegistering = false
+    var registrationWaiters: [CheckedContinuation<Bool, Never>] = []
+    /// Who waits until the server has answered for some transactions.
+    var reportWaiters: [ReportWaiter] = []
+    /// The device went over to another profile: this engine sends and keeps nothing more.
+    var isRetired = false
+    /// Called after every answer about the profile, with the answer when it carries the profile:
+    /// what the user is shown may have changed.
+    var onProfileAnswer: (@Sendable (Data?) async -> Void)?
+    /// Called with the server's answer to a transactions report and the ids it took and refused.
+    var onTransactionsAnswer: (@Sendable (Data?, [String]) async -> Void)?
 
     init(configuration: Apti.Configuration, identity: ProfileIdentity, dependencies: EngineDependencies) {
         self.configuration = configuration
@@ -69,6 +87,7 @@ actor Engine {
         }
         state.evict(now: dependencies.now())
         save()
+        hasStarted = true
         needsRegistration = true
         needsSnapshot = true
         requestFlush()
@@ -100,7 +119,49 @@ actor Engine {
             }
         } while needsAnotherPass && !isNetworkDisabled
         isFlushing = false
+        resumeRegistrationWaiters()
+        resumeReportWaiters()
         resumeIdleWaitersIfIdle()
+    }
+
+    /// Returns once this launch's registration was answered. `false` when the pass that tried
+    /// gave up: the next trigger tries again.
+    func awaitRegistration() async -> Bool {
+        if isRegistered { return true }
+        if isNetworkDisabled || isRetired { return false }
+        return await withCheckedContinuation { waiter in
+            registrationWaiters.append(waiter)
+            // The launch, or the registration on its way, answers the waiter.
+            guard hasStarted, !isRegistering else { return }
+            needsRegistration = true
+            requestFlush()
+        }
+    }
+
+    /// The server does not know the profile: registers it again.
+    func registerAgain() async -> Bool {
+        isRegistered = false
+        return await awaitRegistration()
+    }
+
+    /// Returns once the server has answered for these transactions, or they were never to be
+    /// sent. `false` when the pass that tried gave up: they stay in the queue.
+    func awaitReports(of ids: Set<String>) async -> Bool {
+        if isReported(ids) { return true }
+        if isNetworkDisabled || isRetired { return false }
+        return await withCheckedContinuation { continuation in
+            reportWaiters.append(ReportWaiter(ids: ids, continuation: continuation))
+            // A pass on its way answers at its end.
+            if hasStarted, !isFlushing { requestFlush() }
+        }
+    }
+
+    func setAnswerHandlers(
+        profile: @escaping @Sendable (Data?) async -> Void,
+        transactions: @escaping @Sendable (Data?, [String]) async -> Void
+    ) {
+        onProfileAnswer = profile
+        onTransactionsAnswer = transactions
     }
 
     func applicationWillEnterForeground() async {
@@ -114,6 +175,7 @@ actor Engine {
 
     /// Starts a pass in the background, or marks the running pass to go once more.
     func requestFlush() {
+        guard !isRetired else { return }
         if isFlushing {
             needsAnotherPass = true
             return
@@ -130,6 +192,12 @@ actor Engine {
         guard isBusy else { return }
         await withCheckedContinuation { idleWaiters.append($0) }
     }
+}
+
+/// Someone waiting for the server's answer about transactions.
+struct ReportWaiter {
+    let ids: Set<String>
+    let continuation: CheckedContinuation<Bool, Never>
 }
 
 /// The result of sending one request with retries.
@@ -150,18 +218,19 @@ extension Engine {
     }
 
     func save() {
+        guard !isRetired else { return }
         dependencies.store.save(state)
     }
 
     /// One request, retried by `RetryPolicy`: up to five tries with the backoff or
     /// `Retry-After`, one in a timed pass.
-    func send(_ request: TransportRequest) async -> SendOutcome {
-        let attempts = attemptsThisPass
+    func send(_ request: TransportRequest, attempts: Int? = nil) async -> SendOutcome {
+        let attempts = attempts ?? attemptsThisPass
         for attempt in 1...attempts {
             let result = await dependencies.transport.send(request)
             switch RetryPolicy.disposition(for: result) {
             case .delivered:
-                if case .http(_, let body, _) = result { return .delivered(body) }
+                if case .http(_, let body, _, _) = result { return .delivered(body) }
                 return .delivered(Data())
             case .drop:
                 return .drop(status: result.status)
@@ -188,6 +257,19 @@ extension Engine {
         return .gaveUp
     }
 
+    func resumeRegistrationWaiters() {
+        let waiters = registrationWaiters
+        registrationWaiters = []
+        waiters.forEach { $0.resume(returning: isRegistered) }
+    }
+
+    /// The pass is over: whose transactions are still in the queue waits for no more.
+    func resumeReportWaiters() {
+        let waiters = reportWaiters
+        reportWaiters = []
+        waiters.forEach { $0.continuation.resume(returning: isReported($0.ids)) }
+    }
+
     func resumeIdleWaitersIfIdle() {
         guard !isBusy else { return }
         let waiters = idleWaiters
@@ -197,6 +279,11 @@ extension Engine {
 }
 
 private extension Engine {
+    /// Nothing about these transactions is left to send, the launch's snapshot included.
+    func isReported(_ ids: Set<String>) -> Bool {
+        !needsSnapshot && !state.reports.contains { $0.items.contains { ids.contains($0.transactionId) } }
+    }
+
     /// The server asked for a long pause: nothing goes before it ends.
     func waitForServer(_ seconds: TimeInterval) {
         let until = dependencies.now().addingTimeInterval(seconds)
@@ -206,7 +293,7 @@ private extension Engine {
 
     /// One timed pass: `retryInterval` later, or when the server's pause ends if later.
     func scheduleRetry() {
-        guard let interval = dependencies.retryInterval, scheduledRetry == nil else { return }
+        guard let interval = dependencies.retryInterval, scheduledRetry == nil, !isRetired else { return }
         let serverWait = retryNotBefore.map { $0.timeIntervalSince(dependencies.now()) } ?? 0
         let delay = max(interval, serverWait)
         scheduledRetry = Task { [dependencies] in
@@ -228,7 +315,7 @@ private extension Engine {
 
     /// Returns `false` when the pass stopped on a failure.
     func runPass() async -> Bool {
-        guard !isNetworkDisabled else { return false }
+        guard !isNetworkDisabled, !isRetired else { return false }
         if let notBefore = retryNotBefore {
             guard dependencies.now() >= notBefore else {
                 passStoppedTemporarily = true
@@ -240,8 +327,8 @@ private extension Engine {
             guard await register() else { return false }
         }
         if needsSnapshot {
-            needsSnapshot = false
             await enqueueSnapshot()
+            needsSnapshot = false
         }
         return await sendReports()
     }

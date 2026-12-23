@@ -1,8 +1,12 @@
 import Foundation
 
 extension Engine {
-    /// Queues a purchase Adapty just made (`purchase`, key `tx-<profile>-<transaction>`) and sends it.
-    func reportPurchase(_ item: ReportItem) async {
+    /// Queues a purchase just made (`purchase`, key `tx-<profile>-<transaction>`) and sends it.
+    /// `false`: this engine keeps nothing any more, the purchase is not on disk.
+    @discardableResult
+    func reportPurchase(_ item: ReportItem) async -> Bool {
+        guard !isRetired else { return false }
+        claim(item.originalId.map { [$0] } ?? [])
         enqueue(ReportBatcher.reports(
             for: [item],
             source: .purchase,
@@ -12,12 +16,34 @@ extension Engine {
             makeUUID: dependencies.makeUUID
         ))
         requestFlush()
+        return true
     }
 
-    /// Queues everything StoreKit knows as a `restore`, with a new key for this restore, and sends it.
-    func reportRestore() async {
+    /// Queues transactions that ended outside a purchase call, such as one approved later.
+    /// `false`: this engine keeps nothing any more.
+    @discardableResult
+    func reportUnfinished(_ item: ReportItem) async -> Bool {
+        guard !isRetired else { return false }
+        enqueue(ReportBatcher.reports(
+            for: [item],
+            source: .unfinished,
+            profileId: identity.profileId,
+            keyStyle: .snapshot,
+            now: dependencies.now(),
+            makeUUID: dependencies.makeUUID
+        ))
+        requestFlush()
+        return true
+    }
+
+    /// Queues everything StoreKit knows as a `restore`, with a new key for this restore, and sends
+    /// it. The user claims it all, also what an earlier user of the device bought. Returns the
+    /// transactions reported.
+    @discardableResult
+    func reportRestore() async -> Set<String> {
         let items = await historyItems()
-        guard !items.isEmpty else { return }
+        guard !items.isEmpty, !isRetired else { return [] }
+        claim(items.compactMap(\.originalId))
         enqueue(ReportBatcher.reports(
             for: items,
             source: .restore,
@@ -27,15 +53,20 @@ extension Engine {
             makeUUID: dependencies.makeUUID
         ))
         requestFlush()
+        return Set(items.map(\.transactionId))
     }
 
     /// Queues the launch snapshot (`observer`): the transactions this install has
-    /// not had an answer for and that are not already queued.
+    /// not had an answer for and that are not already queued. Not what an earlier user of the
+    /// device bought: that is theirs.
     func enqueueSnapshot() async {
+        let history = await historyItems()
         let reported = Set(state.reportedTransactionIds)
         let queued = Set(state.reports.flatMap { $0.items.map(\.transactionId) })
-        let items = await historyItems().filter {
+        let others = othersChains
+        let items = history.filter {
             !reported.contains($0.transactionId) && !queued.contains($0.transactionId)
+                && !($0.originalId.map(others.contains) ?? false)
         }
         guard !items.isEmpty else { return }
         enqueue(ReportBatcher.reports(
@@ -60,16 +91,26 @@ extension Engine {
     }
 }
 
-private extension Engine {
-    static let historyTimeout: TimeInterval = 15
-
+extension Engine {
     /// StoreKit's history, given up after 15 seconds.
     func historyItems() async -> [ReportItem] {
         let history = dependencies.history
-        return await firstResult(within: Self.historyTimeout) { await history.latestPerChain() } ?? []
+        return await firstResult(within: dependencies.historyWait) { await history.latestPerChain() } ?? []
     }
 
+    /// The chains StoreKit has on the device, by their first transactions; `nil` when it did not
+    /// answer in 15 seconds, which is not the same as none.
+    func chainsOnDevice() async -> [String]? {
+        let history = dependencies.history
+        return await firstResult(within: dependencies.historyWait) { await history.latestPerChain() }?.compactMap(\.originalId)
+    }
+}
+
+private extension Engine {
+    /// A report already waiting is not queued twice: the app and the SDK may both name one purchase.
     func enqueue(_ reports: [OutboxReport]) {
+        let waiting = Set(state.reports.map(\.idempotencyKey))
+        let reports = reports.filter { !waiting.contains($0.idempotencyKey) }
         guard !reports.isEmpty else { return }
         state.reports.append(contentsOf: reports)
         state.evict(now: dependencies.now())
@@ -124,10 +165,15 @@ private extension Engine {
             let reply = try? JSONDecoder().decode(TransactionsReply.self, from: answer)
             state.markReported((reply?.accepted ?? []) + (reply?.rejected.compactMap(\.transactionId) ?? []))
             remove(report)
+            await onProfileAnswer?(nil)
+            await onTransactionsAnswer?(answer, reply?.rejected.compactMap(\.transactionId) ?? [])
             return true
         case .drop(let status):
             dependencies.log.error("The server refused a transactions report (HTTP \(status.map(String.init) ?? "?")); it was dropped")
             remove(report)
+            // A report refused whole (a key that clashes, a body it could not read) says nothing of
+            // its purchases: only the ids the server lists as rejected are refused.
+            await onTransactionsAnswer?(nil, [])
             return true
         case .tooLarge:
             split(report)

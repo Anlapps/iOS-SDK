@@ -21,33 +21,63 @@ final class Activation: Sendable {
         /// `readAgain`, so a failed read is retried instead of the call being lost.
         case resolving(Apti.Configuration, readAgain: Bool)
         case active(ProfileIdentity, AsyncStream<Work>.Continuation, Engine)
+        /// The device goes over to this profile: calls wait in the buffer until its engine is there.
+        case moving(ProfileIdentity)
     }
 
     struct Shared: Sendable {
         var phase: Phase = .inactive
         var buffer: [Work] = []
         var log = Log(level: .warning)
+        var services: FlowServices?
+        /// The flows file built into the app; named before or after `activate`.
+        var fallbackURL: URL?
+        /// The last sign-in or sign-out; the next one waits for it.
+        var profileChange: Task<Apti.FlowError?, Never>?
     }
 
     let shared = OSAllocatedUnfairLock(initialState: Shared())
     let makeEngine: @Sendable (Apti.Configuration, ProfileIdentity) -> Engine
     let resolver: @Sendable (Apti.Configuration) -> IdentityResolution
     let observesLifecycle: Bool
+    /// What flows and paywalls run on; `nil` in tests of the activation itself.
+    let makeServices: @Sendable (Apti.Configuration, ProfileIdentity, Engine, Activation) -> FlowServices?
+    /// Keeps the id of the profile the device goes over to; `false` when the Keychain did not take it.
+    let saveProfileId: @Sendable (String) -> Bool
+    let board = ProfileBoard()
 
     init(
         makeEngine: @escaping @Sendable (Apti.Configuration, ProfileIdentity) -> Engine,
         resolver: @escaping @Sendable (Apti.Configuration) -> IdentityResolution,
-        observesLifecycle: Bool = true
+        observesLifecycle: Bool = true,
+        makeServices: @escaping @Sendable (Apti.Configuration, ProfileIdentity, Engine, Activation) -> FlowServices? = { _, _, _, _ in nil },
+        saveProfileId: @escaping @Sendable (String) -> Bool = { _ in true }
     ) {
         self.makeEngine = makeEngine
         self.resolver = resolver
         self.observesLifecycle = observesLifecycle
+        self.makeServices = makeServices
+        self.saveProfileId = saveProfileId
+    }
+
+    var services: FlowServices? {
+        shared.withLock { $0.services }
+    }
+
+    var fallbackURL: URL? {
+        shared.withLock { $0.fallbackURL }
+    }
+
+    func setFallback(_ url: URL) {
+        shared.withLock { $0.fallbackURL = url }
     }
 
     var profileId: String? {
         shared.withLock { shared in
-            guard case .active(let identity, _, _) = shared.phase else { return nil }
-            return identity.profileId
+            switch shared.phase {
+            case .active(let identity, _, _), .moving(let identity): return identity.profileId
+            case .inactive, .waitingForIdentity, .resolving: return nil
+            }
         }
     }
 
@@ -89,6 +119,9 @@ final class Activation: Sendable {
         retryIdentity()
         guard profileId != nil else { return }
         enqueue { await $0.applicationWillEnterForeground() }
+        if let services {
+            Task { await services.applicationWillEnterForeground() }
+        }
     }
 
     /// The app became active: a locked Keychain may be readable now, and the queue
@@ -141,13 +174,48 @@ extension Activation {
                 now: { Date() },
                 makeId: { UUID().uuidString }
             ).resolve(existingProfileId: configuration.existingProfileId)
+        },
+        makeServices: { configuration, identity, engine, activation in
+            systemServices(configuration, identity, engine, activation)
+        },
+        saveProfileId: { id in
+            SystemKeychain(service: KeychainContract.service(bundleIdentifier: Bundle.main.bundleIdentifier))
+                .write(id, account: KeychainContract.profileIdAccount) == errSecSuccess
         }
     )
+}
+
+extension Activation {
+    /// Publishes the engine, hands it the buffered calls and starts the queue.
+    /// The buffer goes into the stream under the lock, so a call from another
+    /// thread cannot overtake it.
+    func begin(_ configuration: Apti.Configuration, _ identity: ProfileIdentity) {
+        let engine = makeEngine(configuration, identity)
+        let services = makeServices(configuration, identity, engine, self)
+        let (stream, continuation) = AsyncStream.makeStream(of: Work.self)
+        shared.withLock { shared in
+            shared.phase = .active(identity, continuation, engine)
+            shared.services = services
+            shared.buffer.forEach { continuation.yield($0) }
+            shared.buffer = []
+        }
+        Task {
+            // The handlers first: the launch's own registration must reach them.
+            await services?.connect()
+            await engine.start()
+            if let services { Task { await services.start() } }
+            for await work in stream {
+                await work(engine)
+            }
+        }
+    }
 }
 
 private extension Activation {
     static let maxBuffered = 50
     static let registrationDebounce: TimeInterval = 2
+    /// StoreKit may take its time to tell a sandbox install from a production one.
+    static let environmentWait: TimeInterval = 2
 
     /// Takes the Keychain read for this caller, or asks the caller already
     /// reading it to read once more.
@@ -160,7 +228,7 @@ private extension Activation {
             case .resolving(let configuration, _):
                 shared.phase = .resolving(configuration, readAgain: true)
                 return nil
-            case .inactive, .active:
+            case .inactive, .active, .moving:
                 return nil
             }
         }
@@ -179,23 +247,53 @@ private extension Activation {
         }
     }
 
-    /// Publishes the engine, hands it the buffered calls and starts the queue.
-    /// The buffer goes into the stream under the lock, so a call from another
-    /// thread cannot overtake it.
-    func begin(_ configuration: Apti.Configuration, _ identity: ProfileIdentity) {
-        let engine = makeEngine(configuration, identity)
-        let (stream, continuation) = AsyncStream.makeStream(of: Work.self)
-        shared.withLock { shared in
-            shared.phase = .active(identity, continuation, engine)
-            shared.buffer.forEach { continuation.yield($0) }
-            shared.buffer = []
+    static func systemServices(
+        _ configuration: Apti.Configuration, _ identity: ProfileIdentity, _ engine: Engine, _ activation: Activation
+    ) -> FlowServices {
+        let log = Log(level: configuration.logLevel)
+        let files = FlowFiles(directory: FlowFiles.defaultDirectory())
+        let appVersion = BundleInfo.appVersion(Bundle.main.infoDictionary)
+        let transport = HTTPTransport(configuration: configuration, appVersion: appVersion)
+        let environment: @Sendable () async -> WireEnvironment = {
+            await firstResult(within: environmentWait) { await engine.currentInstallFacts().environment }
+                ?? InstallEnvironmentFallback.current()
         }
-        Task {
-            await engine.start()
-            for await work in stream {
-                await work(engine)
-            }
-        }
+        let context = LoaderEnvironment(
+            profileId: identity.profileId, apiKey: configuration.apiKey, environment: environment,
+            awaitRegistration: { await engine.awaitRegistration() },
+            registerAgain: { await engine.registerAgain() },
+            fallbackURL: { [weak activation] in activation?.fallbackURL },
+            showsUnreleasedFlows: configuration.showsUnreleasedFlows
+        )
+        // A queue of its own per process: events of the earlier profile are still in it.
+        let events = activation.services?.events ?? EventQueue(
+            transport: transport, journal: EventJournal(directory: files.directory),
+            origin: { [weak activation] in
+                QueuedEvent.Origin(
+                    profileId: activation?.profileId ?? identity.profileId, environment: await environment(),
+                    sender: TransportRequest.Sender(sdkVersion: Apti.sdkVersion, appVersion: appVersion)
+                )
+            },
+            registerAgain: { [weak activation] profileId in await activation?.registerAgain(profileId) ?? false },
+            now: { Date() }, log: log
+        )
+        let loader = PlacementLoader(
+            transport: transport, cdn: HTTPCDN(base: configuration.cdnURL), files: files, context: context,
+            now: { Date() }, log: log
+        )
+        let owned = StoreKitOwnedProducts()
+        return FlowServices(
+            engine: engine, mode: configuration.purchaseMode, loader: loader, events: events,
+            access: AccessKeeper(
+                transport: transport, files: files, context: context,
+                owned: OwnEntitlements(source: owned, othersChains: { await engine.othersChains }),
+                productAccess: { configuration.productAccess(published: await loader.appleAccess()) },
+                announce: { [weak activation] in activation?.announce($0) }, now: { Date() }, log: log
+            ),
+            board: activation.board, products: activation.services?.products ?? StoreKitProducts(), store: AppStorePurchases(), owned: owned,
+            appAccountToken: UUID(uuidString: identity.profileId),
+            now: { Date() }, makeUUID: { UUID() }, log: log
+        )
     }
 
     static func systemDependencies(_ configuration: Apti.Configuration) -> EngineDependencies {

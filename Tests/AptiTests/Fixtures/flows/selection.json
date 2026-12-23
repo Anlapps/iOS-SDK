@@ -1,0 +1,38 @@
+[
+  {
+    "name": "the default when the store returned it",
+    "products": ["com.x.weekly", "com.x.monthly", "com.x.yearly"],
+    "default": "com.x.yearly",
+    "returned": ["com.x.weekly", "com.x.monthly", "com.x.yearly"],
+    "expected": {
+      "shown": ["com.x.weekly", "com.x.monthly", "com.x.yearly"],
+      "selected": "com.x.yearly"
+    }
+  },
+  {
+    "name": "the first returned product when the default is missing",
+    "products": ["com.x.weekly", "com.x.monthly", "com.x.yearly"],
+    "default": "com.x.yearly",
+    "returned": ["com.x.monthly", "com.x.weekly"],
+    "expected": { "shown": ["com.x.weekly", "com.x.monthly"], "selected": "com.x.weekly" }
+  },
+  {
+    "name": "the first returned product in list order without a default",
+    "products": ["com.x.weekly", "com.x.monthly", "com.x.yearly"],
+    "returned": ["com.x.yearly", "com.x.monthly"],
+    "expected": { "shown": ["com.x.monthly", "com.x.yearly"], "selected": "com.x.monthly" }
+  },
+  {
+    "name": "nothing when the store returned none",
+    "products": ["com.x.weekly", "com.x.yearly"],
+    "default": "com.x.yearly",
+    "returned": [],
+    "expected": { "shown": [], "selected": null }
+  },
+  {
+    "name": "a returned product the list does not name is not shown",
+    "products": ["com.x.yearly"],
+    "returned": ["com.x.yearly", "com.x.lifetime"],
+    "expected": { "shown": ["com.x.yearly"], "selected": "com.x.yearly" }
+  }
+]

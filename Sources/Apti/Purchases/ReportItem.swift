@@ -6,6 +6,8 @@ struct ReportItem: Codable, Sendable, Equatable {
     let jws: String
     let transactionId: String
     let environment: WireEnvironment
+    /// The first transaction of its chain.
+    var originalId: String?
 }
 
 /// StoreKit's environment names to the wire's. Xcode transactions are never
@@ -34,7 +36,10 @@ enum JWSPayload {
               let rawEnvironment = payload["environment"] as? String,
               let environment = StoreEnvironmentMapping.wire(fromStoreKit: rawEnvironment)
         else { return nil }
-        return ReportItem(jws: jws, transactionId: transactionId, environment: environment)
+        return ReportItem(
+            jws: jws, transactionId: transactionId, environment: environment,
+            originalId: self.transactionId(payload["originalTransactionId"])
+        )
     }
 }
 
@@ -44,7 +49,10 @@ enum StoreKitItem {
         guard case .verified(let transaction) = result,
               let environment = environment(of: transaction)
         else { return nil }
-        return ReportItem(jws: result.jwsRepresentation, transactionId: String(transaction.id), environment: environment)
+        return ReportItem(
+            jws: result.jwsRepresentation, transactionId: String(transaction.id), environment: environment,
+            originalId: String(transaction.originalID)
+        )
     }
 
     static func environment(of transaction: Transaction) -> WireEnvironment? {

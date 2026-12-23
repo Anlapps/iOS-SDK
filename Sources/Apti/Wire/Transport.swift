@@ -1,23 +1,44 @@
 import Foundation
 
-/// One `POST` to the `/v1` API.
+/// One request to the `/v1` API: a `POST` with a body, or a `GET`.
 struct TransportRequest: Sendable, Equatable {
+    /// The build that made an event: a queued one may be sent by a later build, and the server
+    /// takes both versions from the headers.
+    struct Sender: Codable, Sendable, Hashable {
+        let sdkVersion: String
+        let appVersion: String
+    }
+
+    var method = "POST"
     /// Relative to the configured server URL: `profiles/<id>` or `transactions`.
     let path: String
     let body: Data
     let profileId: String
     let environment: WireEnvironment
     let idempotencyKey: String?
+    /// The answer this device already has: an unchanged one comes back as `304`.
+    var ifNoneMatch: String?
+    /// `nil`: this build.
+    var sender: Sender?
+
+    static func get(
+        _ path: String, profileId: String, environment: WireEnvironment, ifNoneMatch: String? = nil
+    ) -> TransportRequest {
+        TransportRequest(
+            method: "GET", path: path, body: Data(), profileId: profileId, environment: environment,
+            idempotencyKey: nil, ifNoneMatch: ifNoneMatch
+        )
+    }
 }
 
 /// What came back: an HTTP answer, or no answer at all.
 enum TransportResult: Sendable, Equatable {
-    case http(status: Int, body: Data, retryAfter: String?)
+    case http(status: Int, body: Data, retryAfter: String?, etag: String? = nil)
     case network
 
     /// The HTTP status, if there was an answer.
     var status: Int? {
-        guard case .http(let status, _, _) = self else { return nil }
+        guard case .http(let status, _, _, _) = self else { return nil }
         return status
     }
 }
@@ -43,7 +64,12 @@ struct HTTPTransport: Transporting {
         do {
             let (data, response) = try await session.data(for: urlRequest)
             guard let http = response as? HTTPURLResponse else { return .network }
-            return .http(status: http.statusCode, body: data, retryAfter: http.value(forHTTPHeaderField: "Retry-After"))
+            return .http(
+                status: http.statusCode,
+                body: data,
+                retryAfter: http.value(forHTTPHeaderField: "Retry-After"),
+                etag: http.value(forHTTPHeaderField: "ETag")
+            )
         } catch {
             return .network
         }
@@ -92,9 +118,9 @@ extension RetryPolicy {
         switch result {
         case .network:
             return .retry(after: nil)
-        case .http(let status, let body, _) where (200...299).contains(status) && !isJSONObject(body):
+        case .http(let status, let body, _, _) where (200...299).contains(status) && !isJSONObject(body):
             return .retryLater
-        case .http(let status, let body, let retryAfter):
+        case .http(let status, let body, let retryAfter, _):
             let code = (try? JSONDecoder().decode(ErrorEnvelope.self, from: body))?.error.code
             return disposition(status: status, errorCode: code, retryAfter: retryAfter)
         }
@@ -112,18 +138,23 @@ private extension HTTPTransport {
 
     func makeURLRequest(_ request: TransportRequest) -> URLRequest {
         var urlRequest = URLRequest(url: configuration.serverURL.appendingPathComponent(request.path))
-        urlRequest.httpMethod = "POST"
+        urlRequest.httpMethod = request.method
         urlRequest.timeoutInterval = Self.timeout
-        urlRequest.httpBody = request.body
-        urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if request.method == "POST" {
+            urlRequest.httpBody = request.body
+            urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
         urlRequest.setValue("Api-Key \(configuration.apiKey)", forHTTPHeaderField: "Authorization")
         urlRequest.setValue(request.profileId, forHTTPHeaderField: "X-Apti-Profile-Id")
-        urlRequest.setValue(Apti.sdkVersion, forHTTPHeaderField: "X-Apti-Sdk-Version")
-        urlRequest.setValue(appVersion, forHTTPHeaderField: "X-Apti-App-Version")
+        urlRequest.setValue(request.sender?.sdkVersion ?? Apti.sdkVersion, forHTTPHeaderField: "X-Apti-Sdk-Version")
+        urlRequest.setValue(request.sender?.appVersion ?? appVersion, forHTTPHeaderField: "X-Apti-App-Version")
         urlRequest.setValue("ios", forHTTPHeaderField: "X-Apti-Platform")
         urlRequest.setValue(request.environment.rawValue, forHTTPHeaderField: "X-Apti-Environment")
         if let key = request.idempotencyKey {
             urlRequest.setValue(key, forHTTPHeaderField: "Idempotency-Key")
+        }
+        if let etag = request.ifNoneMatch {
+            urlRequest.setValue(etag, forHTTPHeaderField: "If-None-Match")
         }
         return urlRequest
     }

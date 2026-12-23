@@ -53,12 +53,15 @@ extension Engine {
     /// Returns whether the pass may go on to the reports.
     func register() async -> Bool {
         needsRegistration = false
+        isRegistering = true
+        defer { isRegistering = false }
         let install = await currentInstallFacts()
         let device = await dependencies.device.collect()
         let sent = state.pending
 
         var body = ProfileBody()
         body.installedAt = configuration.installDate ?? install.originalPurchaseDate ?? identity.firstSeen
+        body.isMadeByLogout = state.isMadeByLogout
         body.appVersion = device.appVersion
         body.build = device.build
         body.osVersion = device.osVersion
@@ -90,8 +93,11 @@ extension Engine {
         )
 
         switch await send(request) {
-        case .delivered:
+        case .delivered(let answer):
             settle(sent, delivered: true, tokenSent: sentToken != nil)
+            await onProfileAnswer?(answer)
+            isRegistered = true
+            resumeRegistrationWaiters()
             return true
         case .drop(let status):
             dependencies.log.error("The server refused the profile (HTTP \(status.map(String.init) ?? "?")); its pending fields are dropped")
@@ -121,6 +127,7 @@ extension Engine {
 
     /// Registers at once with a zero debounce, else after the debounce; calls in between share it.
     func scheduleRegistration() {
+        guard !isRetired else { return }
         needsRegistration = true
         let debounce = dependencies.registrationDebounce
         guard debounce > 0 else {

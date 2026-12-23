@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Testing
 @testable import Apti
 
@@ -159,6 +160,25 @@ import Testing
         await engine.start()
         await engine.waitUntilIdle()
         #expect(store.load().reportedTransactionIds == ["1"])
+    }
+
+    @Test func reportRefusedWholeRefusesNoPurchase() async {
+        let transport = FakeTransport()
+        let engine = makeEngine(transport: transport)
+        await engine.start()
+        await engine.waitUntilIdle()
+        let refused = OSAllocatedUnfairLock<[[String]]>(initialState: [])
+        await engine.setAnswerHandlers(profile: { _ in }, transactions: { _, ids in refused.withLock { $0.append(ids) } })
+        await transport.setScript([
+            http(409, code: "idempotency_conflict"),
+            http(200, body: #"{"accepted":[],"rejected":[{"transaction_id":"2","code":"invalid_signature"}]}"#)
+        ])
+        await engine.reportPurchase(item("1"))
+        await engine.waitUntilIdle()
+        await engine.reportPurchase(item("2"))
+        await engine.waitUntilIdle()
+        // A report dropped whole says nothing of its purchase; only an id the server names is refused.
+        #expect(refused.withLock { $0 } == [[], ["2"]])
     }
 
     @Test func snapshotSkipsQueued() async {

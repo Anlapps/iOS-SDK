@@ -1,0 +1,349 @@
+{
+  "schemaVersion": 2,
+  "start": "paywall",
+  "screens": [
+    {
+      "id": "paywall",
+      "name": "Paywall",
+      "fill": [
+        { "type": "color", "color": { "style": "background" } },
+        {
+          "type": "image",
+          "asset": "1111111111111111111111111111111111111111111111111111111111111111",
+          "fit": "cover"
+        }
+      ],
+      "layout": { "direction": "vertical", "alignH": "center", "alignV": "start", "gap": 12 },
+      "padding": { "top": 16, "end": 20, "bottom": 16, "start": 20 },
+      "scrollable": true,
+      "safeArea": true,
+      "statusBar": "light",
+      "products": ["weekly", "yearly"],
+      "children": [
+        {
+          "id": "hero",
+          "type": "image",
+          "name": "Hero",
+          "asset": "2222222222222222222222222222222222222222222222222222222222222222",
+          "fit": "cover",
+          "width": "fill",
+          "height": { "fixed": 220 },
+          "radius": { "topStart": 24, "topEnd": 24, "bottomEnd": 24, "bottomStart": 24 },
+          "onTap": [{ "do": "select", "group": "plans", "value": "yearly" }]
+        },
+        {
+          "id": "title",
+          "type": "text",
+          "name": "Title",
+          "content": { "text": "title" },
+          "style": "title",
+          "color": { "style": "foreground" },
+          "align": "center",
+          "width": "fill",
+          "height": "hug"
+        },
+        {
+          "id": "plans",
+          "type": "stack",
+          "name": "Plans",
+          "layout": { "direction": "vertical", "alignH": "start", "alignV": "start", "gap": 10 },
+          "width": "fill",
+          "height": "hug",
+          "margin": { "top": -4 },
+          "children": [
+            {
+              "id": "plan_weekly",
+              "type": "product",
+              "name": "Weekly plan",
+              "product": "weekly",
+              "group": "plans",
+              "layout": {
+                "direction": "horizontal",
+                "alignH": "start",
+                "alignV": "center",
+                "gap": "between"
+              },
+              "width": "fill",
+              "height": "hug",
+              "padding": { "top": 14, "end": 16, "bottom": 14, "start": 16 },
+              "border": { "color": { "hex": "#d0d0d8" }, "width": 1 },
+              "radius": { "topStart": 16, "topEnd": 16, "bottomEnd": 16, "bottomStart": 16 },
+              "onTap": [{ "do": "select", "group": "plans", "value": "weekly" }],
+              "selected": {
+                "border": { "color": { "style": "accent" }, "width": 2 },
+                "fill": [{ "type": "color", "color": { "hex": "#2f6bff", "opacity": 0.12 } }]
+              },
+              "children": [
+                {
+                  "id": "weekly_name",
+                  "type": "text",
+                  "content": { "text": "plan_weekly" },
+                  "style": "body",
+                  "color": { "style": "foreground" }
+                },
+                {
+                  "id": "weekly_price",
+                  "type": "text",
+                  "content": { "text": "price_per_week" },
+                  "style": "body",
+                  "color": { "style": "foreground" },
+                  "selected": { "color": { "style": "accent" } }
+                }
+              ]
+            },
+            {
+              "id": "plan_yearly",
+              "type": "product",
+              "name": "Yearly plan",
+              "product": "yearly",
+              "group": "plans",
+              "default": true,
+              "layout": {
+                "direction": "horizontal",
+                "alignH": "start",
+                "alignV": "center",
+                "gap": "between"
+              },
+              "width": "fill",
+              "height": "hug",
+              "padding": { "top": 14, "end": 16, "bottom": 14, "start": 16 },
+              "border": { "color": { "hex": "#d0d0d8" }, "width": 1 },
+              "radius": { "topStart": 16, "topEnd": 16, "bottomEnd": 16, "bottomStart": 16 },
+              "onTap": [{ "do": "select", "group": "plans", "value": "yearly" }],
+              "selected": {
+                "border": { "color": { "style": "accent" }, "width": 2 },
+                "fill": [{ "type": "color", "color": { "hex": "#2f6bff", "opacity": 0.12 } }]
+              },
+              "children": [
+                {
+                  "id": "yearly_name",
+                  "type": "text",
+                  "content": { "text": "plan_yearly" },
+                  "style": "body",
+                  "color": { "style": "foreground" }
+                },
+                {
+                  "id": "yearly_price",
+                  "type": "text",
+                  "content": { "text": "price_per_year" },
+                  "style": "body",
+                  "color": { "style": "foreground" },
+                  "selected": { "color": { "style": "accent" } }
+                },
+                {
+                  "id": "trial_badge",
+                  "type": "stack",
+                  "name": "Trial badge",
+                  "layout": {
+                    "direction": "horizontal",
+                    "alignH": "center",
+                    "alignV": "center",
+                    "gap": 0
+                  },
+                  "width": "hug",
+                  "height": "hug",
+                  "padding": { "top": 4, "end": 10, "bottom": 4, "start": 10 },
+                  "position": { "type": "absolute", "top": -12, "end": 16, "z": 2 },
+                  "radius": { "topStart": 10, "topEnd": 10, "bottomEnd": 10, "bottomStart": 10 },
+                  "visible": {
+                    "left": { "product": "yearly", "fact": "offer" },
+                    "op": "ne",
+                    "right": ""
+                  },
+                  "fill": [
+                    {
+                      "type": "gradient",
+                      "angle": 90,
+                      "stops": [
+                        { "color": { "hex": "#2f6bff" }, "at": 0 },
+                        { "color": { "hex": "#8a4dff" }, "at": 1 }
+                      ]
+                    }
+                  ],
+                  "animation": {
+                    "type": "pulse",
+                    "duration": 1200,
+                    "delay": 0,
+                    "easing": "ease-in-out",
+                    "scale": 5,
+                    "shadowSize": 6,
+                    "shadowColor": { "hex": "#2f6bff", "opacity": 0.4 }
+                  },
+                  "children": [
+                    {
+                      "id": "trial_text",
+                      "type": "text",
+                      "content": { "text": "trial_badge" },
+                      "product": "yearly",
+                      "style": "body",
+                      "color": { "hex": "#ffffff" }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "price_line",
+          "type": "text",
+          "content": { "text": "price_line" },
+          "product": "weekly",
+          "style": "body",
+          "color": { "style": "foreground" },
+          "align": "center",
+          "maxLines": 2
+        },
+        {
+          "id": "purchase",
+          "type": "stack",
+          "name": "Purchase",
+          "layout": { "direction": "horizontal", "alignH": "center", "alignV": "center", "gap": 0 },
+          "width": "fill",
+          "height": { "fixed": 56 },
+          "fill": [{ "type": "color", "color": { "style": "accent" } }],
+          "radius": { "topStart": 28, "topEnd": 28, "bottomEnd": 28, "bottomStart": 28 },
+          "onTap": [{ "do": "purchase", "product": { "selected": "plans" } }],
+          "children": [
+            {
+              "id": "cta",
+              "type": "text",
+              "content": {
+                "switch": [
+                  {
+                    "when": { "left": { "variable": "plans" }, "op": "eq", "right": "weekly" },
+                    "text": "cta_weekly"
+                  }
+                ],
+                "otherwise": "cta_yearly"
+              },
+              "style": "title",
+              "color": { "hex": "#ffffff" }
+            }
+          ]
+        },
+        {
+          "id": "close",
+          "type": "stack",
+          "name": "Close",
+          "layout": { "direction": "horizontal", "alignH": "center", "alignV": "center", "gap": 0 },
+          "position": { "type": "fixed", "top": 6, "end": 14, "z": 3 },
+          "onTap": [{ "do": "close" }],
+          "children": [
+            {
+              "id": "close_icon",
+              "type": "icon",
+              "icon": "X:bold",
+              "size": 24,
+              "color": { "style": "foreground" }
+            }
+          ]
+        }
+      ],
+      "footer": {
+        "id": "footer",
+        "type": "footer",
+        "layout": {
+          "direction": "horizontal",
+          "alignH": "center",
+          "alignV": "center",
+          "gap": "between"
+        },
+        "width": "fill",
+        "padding": { "top": 8, "end": 20, "bottom": 8, "start": 20 },
+        "children": [
+          {
+            "id": "link_terms",
+            "type": "text",
+            "content": { "text": "link_terms" },
+            "style": "body",
+            "color": { "hex": "#101014", "opacity": 0.6 },
+            "decoration": "underline",
+            "onTap": [{ "do": "open_url", "url": "terms_url" }]
+          },
+          {
+            "id": "link_privacy",
+            "type": "text",
+            "content": { "text": "link_privacy" },
+            "style": "body",
+            "color": { "hex": "#101014", "opacity": 0.6 },
+            "decoration": "underline",
+            "onTap": [{ "do": "open_url", "url": "privacy_url" }]
+          },
+          {
+            "id": "link_restore",
+            "type": "text",
+            "content": { "text": "link_restore" },
+            "style": "body",
+            "color": { "hex": "#101014", "opacity": 0.6 },
+            "decoration": "underline",
+            "onTap": [{ "do": "restore" }]
+          }
+        ]
+      }
+    }
+  ],
+  "groups": [{ "id": "plans", "kind": "product" }],
+  "styles": {
+    "colors": [
+      {
+        "id": "background",
+        "name": "Background",
+        "light": { "hex": "#ffffff" },
+        "dark": { "hex": "#101014" }
+      },
+      {
+        "id": "foreground",
+        "name": "Foreground",
+        "light": { "hex": "#101014" },
+        "dark": { "hex": "#ffffff" }
+      },
+      {
+        "id": "accent",
+        "name": "Accent",
+        "light": { "hex": "#2f6bff" },
+        "dark": { "hex": "#5b8aff" }
+      }
+    ],
+    "text": [
+      {
+        "id": "title",
+        "name": "Title",
+        "family": "system",
+        "size": 24,
+        "weight": 700,
+        "lineHeight": 1.2
+      },
+      { "id": "body", "name": "Body", "family": "system", "size": 15, "weight": 500 }
+    ],
+    "fonts": [{ "family": "system", "source": "system" }]
+  },
+  "variables": {},
+  "icons": {
+    "X:bold": {
+      "viewBox": "0 0 256 256",
+      "paths": [
+        {
+          "d": "M205.66 194.34a8 8 0 0 1-11.32 11.32L128 139.31l-66.34 66.35a8 8 0 0 1-11.32-11.32L116.69 128 50.34 61.66a8 8 0 0 1 11.32-11.32L128 116.69l66.34-66.35a8 8 0 0 1 11.32 11.32L139.31 128Z"
+        }
+      ]
+    }
+  },
+  "translations": {
+    "title": { "en": "Unlock everything" },
+    "plan_weekly": { "en": "Weekly" },
+    "plan_yearly": { "en": "Yearly" },
+    "price_per_week": { "en": "{price_per_week} / week" },
+    "price_per_year": { "en": "{price_per_year} / year" },
+    "trial_badge": { "en": "{offer_period_count} {offer_period} free" },
+    "price_line": { "en": "Just {price} per week" },
+    "cta_weekly": { "en": "Start weekly" },
+    "cta_yearly": { "en": "Start the free trial" },
+    "link_terms": { "en": "Terms" },
+    "link_privacy": { "en": "Privacy" },
+    "link_restore": { "en": "Restore" },
+    "terms_url": { "en": "https://example.com/terms" },
+    "privacy_url": { "en": "https://example.com/privacy" }
+  },
+  "locales": { "default": "en", "list": ["en"] }
+}

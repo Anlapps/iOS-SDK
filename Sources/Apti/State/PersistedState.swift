@@ -72,6 +72,12 @@ struct PersistedState: Codable, Sendable, Equatable {
     var appAttribution: [String: Apti.AttributeValue]?
     /// Absent until Apple's attribution API answered once.
     var appleAds: AppleAdsState?
+    /// The app's user this profile belongs to, once they signed in.
+    var signedInUserId: String?
+    /// The profile was started by a sign-out: it is no new install.
+    var isMadeByLogout: Bool?
+    /// The first transactions of the chains that belong to a user who left this device.
+    var othersChains: [String]?
 
     /// Drops reports older than 30 days, keeps the 100 newest, and the last 5,000 reported ids.
     mutating func evict(now: Date) {
@@ -97,7 +103,21 @@ struct PersistedState: Codable, Sendable, Equatable {
         asaTokenDelivered = false
         reportedTransactionIds = []
         pending.customAttributesPending = !pending.customAttributes.isEmpty
+        signedInUserId = nil
+        isMadeByLogout = nil
         return true
+    }
+
+    /// The device goes over to another profile: a user signed in or out. What the app told about
+    /// the previous one stays with them, and so does the install's attribution. Transactions
+    /// already reported are not reported again: each stays with the profile that reported it.
+    mutating func move(to owner: StateOwner, userId: String?, isLogout: Bool, leaving chains: [String]) {
+        self.owner = owner
+        pending = .empty
+        asaTokenDelivered = true
+        signedInUserId = userId
+        isMadeByLogout = isLogout ? true : nil
+        othersChains = Array(Set(othersChains ?? []).union(chains)).sorted()
     }
 
     /// Adds ids the server answered for, without repeats, keeping their order.

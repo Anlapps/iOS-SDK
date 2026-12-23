@@ -64,13 +64,17 @@ final class MemoryStateStore: StateStoring, Sendable {
 
 final class FakeHistory: PurchaseHistorySource, Sendable {
     let items: OSAllocatedUnfairLock<[ReportItem]>
+    /// How long StoreKit takes to answer.
+    let delay = OSAllocatedUnfairLock<TimeInterval>(initialState: 0)
 
     init(_ items: [ReportItem] = []) {
         self.items = OSAllocatedUnfairLock(initialState: items)
     }
 
     func latestPerChain() async -> [ReportItem] {
-        items.withLock { $0 }
+        let delay = delay.withLock { $0 }
+        if delay > 0 { try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000)) }
+        return items.withLock { $0 }
     }
 
     func setItems(_ newItems: [ReportItem]) {

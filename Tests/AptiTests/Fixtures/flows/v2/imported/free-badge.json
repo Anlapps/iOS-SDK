@@ -1,0 +1,846 @@
+{
+  "groups": [
+    {
+      "id": "plans",
+      "kind": "product"
+    }
+  ],
+  "icons": {
+    "ArrowRight:bold": {
+      "paths": [
+        {
+          "d": "M224.49,136.49l-72,72a12,12,0,0,1-17-17L187,140H40a12,12,0,0,1,0-24H187L135.51,64.48a12,12,0,0,1,17-17l72,72A12,12,0,0,1,224.49,136.49Z"
+        }
+      ],
+      "viewBox": "0 0 256 256"
+    },
+    "X:regular": {
+      "paths": [
+        {
+          "d": "M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"
+        }
+      ],
+      "viewBox": "0 0 256 256"
+    }
+  },
+  "locales": {
+    "default": "en",
+    "list": [
+      "en",
+      "ar",
+      "de",
+      "ru"
+    ]
+  },
+  "schemaVersion": 2,
+  "screens": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "color": {
+                "hex": "#c5c3d7",
+                "opacity": 1
+              },
+              "height": {
+                "fixed": 16
+              },
+              "icon": "X:regular",
+              "id": "close_icon",
+              "size": 16,
+              "type": "icon",
+              "width": {
+                "fixed": 16
+              }
+            }
+          ],
+          "fill": [
+            {
+              "color": {
+                "hex": "#ffffff",
+                "opacity": 0.12
+              },
+              "type": "color"
+            }
+          ],
+          "height": {
+            "fixed": 40
+          },
+          "id": "close",
+          "layout": {
+            "alignH": "center",
+            "alignV": "center",
+            "direction": "vertical",
+            "gap": 0
+          },
+          "name": "Close (instant)",
+          "onTap": [
+            {
+              "do": "close"
+            }
+          ],
+          "position": {
+            "start": 20,
+            "top": 8,
+            "type": "fixed",
+            "z": 3
+          },
+          "radius": {
+            "bottomEnd": 20,
+            "bottomStart": 20,
+            "topEnd": 20,
+            "topStart": 20
+          },
+          "type": "stack",
+          "width": {
+            "fixed": 40
+          }
+        },
+        {
+          "children": [
+            {
+              "align": "center",
+              "color": {
+                "hex": "#f3f2fb",
+                "opacity": 1
+              },
+              "content": {
+                "text": "004_t"
+              },
+              "font": {
+                "letterSpacing": -0.8,
+                "lineHeight": 1.05,
+                "size": 38,
+                "weight": 700
+              },
+              "height": "hug",
+              "id": "004_t",
+              "margin": {
+                "bottom": 0,
+                "end": 0,
+                "start": 0,
+                "top": 6
+              },
+              "type": "text",
+              "width": "fill"
+            },
+            {
+              "children": [],
+              "default": true,
+              "group": "plans",
+              "height": "hug",
+              "id": "022_s",
+              "layout": {
+                "alignH": "start",
+                "alignV": "start",
+                "direction": "vertical",
+                "gap": 0
+              },
+              "name": "Product attach point (hidden)",
+              "product": "com.example.other.13w7d",
+              "type": "product",
+              "visible": "never",
+              "width": "hug"
+            }
+          ],
+          "height": "hug",
+          "id": "007_s",
+          "layout": {
+            "alignH": "center",
+            "alignV": "start",
+            "direction": "vertical",
+            "gap": 8
+          },
+          "margin": {
+            "top": 52
+          },
+          "name": "Header",
+          "padding": {
+            "bottom": 0,
+            "end": 0,
+            "start": 0,
+            "top": 0
+          },
+          "type": "stack",
+          "width": "fill"
+        },
+        {
+          "children": [
+            {
+              "border": {
+                "color": {
+                  "hex": "#b9aeff",
+                  "opacity": 1
+                },
+                "width": 1
+              },
+              "children": [
+                {
+                  "align": "center",
+                  "color": {
+                    "hex": "#ffffff",
+                    "opacity": 1
+                  },
+                  "content": {
+                    "text": "orb_badg_t1"
+                  },
+                  "font": {
+                    "lineHeight": 1.1,
+                    "size": 20,
+                    "weight": 700
+                  },
+                  "height": "hug",
+                  "id": "orb_badg_t1",
+                  "maxLines": 1,
+                  "type": "text",
+                  "width": "hug"
+                }
+              ],
+              "fill": [
+                {
+                  "color": {
+                    "hex": "#6e56f5",
+                    "opacity": 1
+                  },
+                  "type": "color"
+                }
+              ],
+              "height": {
+                "fixed": 44
+              },
+              "id": "orb_badg_s1",
+              "layout": {
+                "alignH": "center",
+                "alignV": "center",
+                "direction": "horizontal",
+                "gap": 0
+              },
+              "margin": {
+                "bottom": 2,
+                "end": 0,
+                "start": 0,
+                "top": 0
+              },
+              "name": "Trial badge",
+              "padding": {
+                "bottom": 0,
+                "end": 22,
+                "start": 22,
+                "top": 0
+              },
+              "radius": {
+                "bottomEnd": 22,
+                "bottomStart": 22,
+                "topEnd": 22,
+                "topStart": 22
+              },
+              "type": "stack",
+              "visible": {
+                "all": [
+                  {
+                    "left": {
+                      "fact": "offer",
+                      "product": {
+                        "selected": "plans"
+                      }
+                    },
+                    "op": "eq",
+                    "right": "free_trial"
+                  }
+                ]
+              },
+              "width": "hug"
+            },
+            {
+              "align": "center",
+              "color": {
+                "hex": "#ffffff",
+                "opacity": 1
+              },
+              "content": {
+                "otherwise": "006_t",
+                "switch": [
+                  {
+                    "text": "006_t.case_0",
+                    "when": {
+                      "all": [
+                        {
+                          "left": {
+                            "fact": "offer",
+                            "product": {
+                              "selected": "plans"
+                            }
+                          },
+                          "op": "eq",
+                          "right": "free_trial"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "font": {
+                "lineHeight": 1.2,
+                "size": 16,
+                "weight": 500
+              },
+              "height": "hug",
+              "id": "006_t",
+              "margin": {
+                "bottom": 2,
+                "end": 0,
+                "start": 0,
+                "top": 0
+              },
+              "name": "Price line",
+              "product": "com.example.other.13w7d",
+              "type": "text",
+              "width": "fill"
+            },
+            {
+              "animation": {
+                "delay": 900,
+                "duration": 1500,
+                "easing": "cubic-bezier(.75, 0, 0, 1)",
+                "scale": 2,
+                "shadowColor": {
+                  "style": "violet"
+                },
+                "shadowSize": 10,
+                "type": "pulse"
+              },
+              "children": [
+                {
+                  "align": "start",
+                  "color": {
+                    "hex": "#ffffff",
+                    "opacity": 1
+                  },
+                  "content": {
+                    "otherwise": "023_t",
+                    "switch": [
+                      {
+                        "text": "023_t.case_0",
+                        "when": {
+                          "all": [
+                            {
+                              "left": {
+                                "fact": "offer",
+                                "product": {
+                                  "selected": "plans"
+                                }
+                              },
+                              "op": "eq",
+                              "right": "free_trial"
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "font": {
+                    "lineHeight": 1.2,
+                    "size": 18,
+                    "weight": 600
+                  },
+                  "height": "hug",
+                  "id": "023_t",
+                  "type": "text",
+                  "width": "hug"
+                },
+                {
+                  "color": {
+                    "hex": "#ffffff",
+                    "opacity": 1
+                  },
+                  "icon": "ArrowRight:bold",
+                  "id": "024_i",
+                  "size": 18,
+                  "type": "icon"
+                }
+              ],
+              "fill": [
+                {
+                  "color": {
+                    "hex": "#5b5cf0",
+                    "opacity": 1
+                  },
+                  "type": "color"
+                }
+              ],
+              "height": {
+                "fixed": 60
+              },
+              "id": "025_s",
+              "layout": {
+                "alignH": "center",
+                "alignV": "center",
+                "direction": "horizontal",
+                "gap": 10
+              },
+              "name": "CTA",
+              "onTap": [
+                {
+                  "do": "purchase",
+                  "product": "com.example.other.13w7d"
+                }
+              ],
+              "radius": {
+                "bottomEnd": 29,
+                "bottomStart": 29,
+                "topEnd": 29,
+                "topStart": 29
+              },
+              "type": "stack",
+              "width": "fill"
+            },
+            {
+              "align": "center",
+              "color": {
+                "hex": "#a6a3c2",
+                "opacity": 1
+              },
+              "content": {
+                "text": "029_t"
+              },
+              "height": "hug",
+              "id": "029_t",
+              "name": "Auto-renew disclaimer",
+              "style": "fine",
+              "type": "text",
+              "width": "fill"
+            },
+            {
+              "children": [
+                {
+                  "align": "start",
+                  "color": {
+                    "hex": "#a6a3c2",
+                    "opacity": 1
+                  },
+                  "content": {
+                    "text": "030_t"
+                  },
+                  "height": "hug",
+                  "id": "030_t",
+                  "name": "Link: Terms",
+                  "onTap": [
+                    {
+                      "do": "open_url",
+                      "url": "030_t.url"
+                    }
+                  ],
+                  "style": "link",
+                  "type": "text",
+                  "width": "hug"
+                },
+                {
+                  "align": "start",
+                  "color": {
+                    "hex": "#a6a3c2",
+                    "opacity": 1
+                  },
+                  "content": {
+                    "text": "031_t"
+                  },
+                  "height": "hug",
+                  "id": "031_t",
+                  "name": "Link: Privacy",
+                  "onTap": [
+                    {
+                      "do": "open_url",
+                      "url": "031_t.url"
+                    }
+                  ],
+                  "style": "link",
+                  "type": "text",
+                  "width": "hug"
+                },
+                {
+                  "align": "start",
+                  "color": {
+                    "hex": "#a6a3c2",
+                    "opacity": 1
+                  },
+                  "content": {
+                    "text": "032_t"
+                  },
+                  "height": "hug",
+                  "id": "032_t",
+                  "name": "Link: Restore",
+                  "onTap": [
+                    {
+                      "do": "restore"
+                    }
+                  ],
+                  "style": "link",
+                  "type": "text",
+                  "width": "hug"
+                }
+              ],
+              "height": "hug",
+              "id": "034_s",
+              "layout": {
+                "alignH": "start",
+                "alignV": "center",
+                "direction": "horizontal",
+                "gap": "between"
+              },
+              "name": "Links",
+              "padding": {
+                "bottom": 0,
+                "end": 6,
+                "start": 6,
+                "top": 0
+              },
+              "type": "stack",
+              "width": "fill"
+            }
+          ],
+          "height": "hug",
+          "id": "035_s",
+          "layout": {
+            "alignH": "center",
+            "alignV": "end",
+            "direction": "vertical",
+            "gap": 12
+          },
+          "padding": {
+            "bottom": 8,
+            "end": 0,
+            "start": 0,
+            "top": 12
+          },
+          "type": "stack",
+          "width": "fill"
+        }
+      ],
+      "fill": [
+        {
+          "color": {
+            "hex": "#0e0c1d",
+            "opacity": 1
+          },
+          "type": "color"
+        },
+        {
+          "asset": "5c7062b42cffbdd84b1a14fcd74750ec5d7c1161080a1778b862a869c2a30a4a",
+          "loop": true,
+          "poster": "5231dcda5181ad9089febda69593b264613f17901d1803e5c1f1a8737c51ed53",
+          "type": "video"
+        }
+      ],
+      "id": "scr_paywall",
+      "layout": {
+        "alignH": "center",
+        "alignV": "start",
+        "direction": "vertical",
+        "gap": "between"
+      },
+      "name": "Paywall",
+      "padding": {
+        "bottom": 0,
+        "end": 20,
+        "start": 20,
+        "top": 4
+      },
+      "products": [
+        "com.example.other.13w7d"
+      ],
+      "safeArea": true,
+      "scrollable": false,
+      "statusBar": "light"
+    }
+  ],
+  "start": "scr_paywall",
+  "styles": {
+    "colors": [
+      {
+        "dark": {
+          "hex": "#0b0c1e",
+          "opacity": 1
+        },
+        "id": "bg",
+        "light": {
+          "hex": "#0b0c1e",
+          "opacity": 1
+        },
+        "name": "Background"
+      },
+      {
+        "dark": {
+          "hex": "#ffffff",
+          "opacity": 1
+        },
+        "id": "ink",
+        "light": {
+          "hex": "#ffffff",
+          "opacity": 1
+        },
+        "name": "Ink"
+      },
+      {
+        "dark": {
+          "hex": "#ffffff",
+          "opacity": 1
+        },
+        "id": "white",
+        "light": {
+          "hex": "#ffffff",
+          "opacity": 1
+        },
+        "name": "White"
+      },
+      {
+        "dark": {
+          "hex": "#0b0c1e",
+          "opacity": 1
+        },
+        "id": "navy",
+        "light": {
+          "hex": "#0b0c1e",
+          "opacity": 1
+        },
+        "name": "Navy"
+      },
+      {
+        "dark": {
+          "hex": "#a9aac9",
+          "opacity": 1
+        },
+        "id": "muted",
+        "light": {
+          "hex": "#a9aac9",
+          "opacity": 1
+        },
+        "name": "Muted"
+      },
+      {
+        "dark": {
+          "hex": "#7e80a3",
+          "opacity": 1
+        },
+        "id": "fine_ink",
+        "light": {
+          "hex": "#7e80a3",
+          "opacity": 1
+        },
+        "name": "Fine print"
+      },
+      {
+        "dark": {
+          "hex": "#c9caff",
+          "opacity": 1
+        },
+        "id": "lilac",
+        "light": {
+          "hex": "#c9caff",
+          "opacity": 1
+        },
+        "name": "Lilac"
+      },
+      {
+        "dark": {
+          "hex": "#8b8cff",
+          "opacity": 1
+        },
+        "id": "violet",
+        "light": {
+          "hex": "#8b8cff",
+          "opacity": 1
+        },
+        "name": "Violet"
+      },
+      {
+        "dark": {
+          "hex": "#16172e",
+          "opacity": 1
+        },
+        "id": "chip_bg",
+        "light": {
+          "hex": "#16172e",
+          "opacity": 1
+        },
+        "name": "Chip"
+      },
+      {
+        "dark": {
+          "hex": "#2a2b47",
+          "opacity": 1
+        },
+        "id": "chip_line",
+        "light": {
+          "hex": "#2a2b47",
+          "opacity": 1
+        },
+        "name": "Chip line"
+      },
+      {
+        "dark": {
+          "hex": "#d8d9f0",
+          "opacity": 1
+        },
+        "id": "chip_ink",
+        "light": {
+          "hex": "#d8d9f0",
+          "opacity": 1
+        },
+        "name": "Chip ink"
+      },
+      {
+        "dark": {
+          "hex": "#3a3b7a",
+          "opacity": 1
+        },
+        "id": "violet_line",
+        "light": {
+          "hex": "#3a3b7a",
+          "opacity": 1
+        },
+        "name": "Violet line"
+      }
+    ],
+    "fonts": [
+      {
+        "family": "System",
+        "source": "system"
+      }
+    ],
+    "text": [
+      {
+        "id": "title",
+        "letterSpacing": -0.8,
+        "name": "Title",
+        "size": 36,
+        "weight": 700
+      },
+      {
+        "id": "body",
+        "name": "Body",
+        "size": 16,
+        "weight": 400
+      },
+      {
+        "id": "price",
+        "name": "Price",
+        "size": 15,
+        "weight": 500
+      },
+      {
+        "id": "badge",
+        "letterSpacing": 0.6,
+        "name": "Badge",
+        "size": 11,
+        "weight": 600
+      },
+      {
+        "id": "overline",
+        "letterSpacing": 2.6,
+        "name": "Overline",
+        "size": 12,
+        "weight": 600
+      },
+      {
+        "id": "chip",
+        "name": "Chip",
+        "size": 12,
+        "weight": 500
+      },
+      {
+        "id": "cta",
+        "letterSpacing": -0.2,
+        "name": "CTA",
+        "size": 18,
+        "weight": 700
+      },
+      {
+        "id": "note",
+        "name": "Note",
+        "size": 13,
+        "weight": 400
+      },
+      {
+        "id": "fine",
+        "name": "Fine",
+        "size": 10,
+        "weight": 400
+      },
+      {
+        "id": "link",
+        "name": "Link",
+        "size": 13,
+        "weight": 400
+      }
+    ]
+  },
+  "translations": {
+    "004_t": {
+      "ar": "عناية شاملة لنبتتك",
+      "de": "Rundum-Pflege für deine Pflanze",
+      "en": "Total care for your houseplant",
+      "ru": "Полный уход за вашим растением"
+    },
+    "006_t": {
+      "ar": "الخطة الأسبوعية {price}",
+      "de": "Wochenplan {price}",
+      "en": "Weekly Plan {price} ",
+      "ru": "Недельный план {price}"
+    },
+    "006_t.case_0": {
+      "ar": "لا شيء للدفع الآن · ثم {price} / أسبوع",
+      "de": "Jetzt nichts zahlen · dann {price} / Woche",
+      "en": "Nothing to pay now · then {price} / week",
+      "ru": "Сейчас без списаний · затем {price} / нед."
+    },
+    "023_t": {
+      "ar": "ابدأ الزراعة",
+      "de": "Loslegen",
+      "en": "Get growing",
+      "ru": "Начать растить"
+    },
+    "023_t.case_0": {
+      "ar": "ابدأ مجانًا",
+      "de": "Kostenlos starten",
+      "en": "Start for free",
+      "ru": "Начать бесплатно"
+    },
+    "029_t": {
+      "ar": "يتجدد الاشتراك تلقائيًا كل فترة. لتجنّب الخصم، ألغِ قبل 24 ساعة على الأقل من التجديد في إعدادات App Store.",
+      "de": "Das Abo verlängert sich automatisch in jedem Zeitraum. Um eine Abbuchung zu vermeiden, kündige mindestens 24 Stunden vor der Verlängerung in deinen App Store-Einstellungen.",
+      "en": "The subscription renews automatically each period. To avoid being charged, cancel at least 24 hours before renewal in your App Store settings.",
+      "ru": "Подписка продлевается автоматически каждый период. Чтобы избежать списания, отмените её минимум за 24 часа до продления в настройках App Store."
+    },
+    "030_t": {
+      "ar": "الشروط",
+      "de": "AGB",
+      "en": "Terms",
+      "ru": "Условия"
+    },
+    "030_t.url": {
+      "en": "https://example.com/terms.html"
+    },
+    "031_t": {
+      "ar": "الخصوصية",
+      "de": "Datenschutz",
+      "en": "Privacy",
+      "ru": "Политика"
+    },
+    "031_t.url": {
+      "en": "https://example.com/privacy.html"
+    },
+    "032_t": {
+      "ar": "استعادة",
+      "de": "Wiederherstellen",
+      "en": "Restore",
+      "ru": "Восстановить"
+    },
+    "orb_badg_t1": {
+      "ar": "7 أيام مجانًا",
+      "de": "7 Tage gratis",
+      "en": "7 days free",
+      "ru": "7 дней бесплатно"
+    }
+  },
+  "variables": {}
+}

@@ -11,12 +11,16 @@ enum RequestSource: String, Codable, Sendable {
     case purchase
     case restore
     case observer
+    /// A purchase that ended outside the call that began it: one approved later, or after a relaunch.
+    case unfinished
 }
 
 /// Body of `POST /v1/profiles/{profile_id}`. A `nil` field is left out, so the
 /// server keeps its stored value; `customerUserId == .clear` sends `null`.
 struct ProfileBody: Encodable, Sendable {
     var installedAt: Date?
+    /// Started by a sign-out: no new install.
+    var isMadeByLogout: Bool?
     var appVersion: String?
     var build: String?
     var osVersion: String?
@@ -37,6 +41,7 @@ struct ProfileBody: Encodable, Sendable {
         if let installedAt {
             try container.encode(Self.formatter().string(from: installedAt), forKey: .installedAt)
         }
+        try container.encodeIfPresent(isMadeByLogout, forKey: .isMadeByLogout)
         try container.encodeIfPresent(appVersion, forKey: .appVersion)
         try container.encodeIfPresent(build, forKey: .build)
         try container.encodeIfPresent(osVersion, forKey: .osVersion)
@@ -103,6 +108,24 @@ struct TransactionsReply: Decodable, Sendable {
     }
 }
 
+/// Body of `POST /v1/identify`.
+struct IdentifyBody: Encodable, Sendable {
+    let customerUserId: String
+
+    enum CodingKeys: String, CodingKey {
+        case customerUserId = "customer_user_id"
+    }
+}
+
+/// The profile the device uses from a sign-in on.
+struct IdentifyReply: Decodable, Sendable {
+    let profileId: String
+
+    enum CodingKeys: String, CodingKey {
+        case profileId = "profile_id"
+    }
+}
+
 /// `{"error": {"code", "message"}}`.
 struct ErrorEnvelope: Decodable {
     struct Body: Decodable {
@@ -110,11 +133,17 @@ struct ErrorEnvelope: Decodable {
     }
 
     let error: Body
+
+    /// `404 profile_not_found`: the server does not know the profile; registering it again helps.
+    static func namesUnknownProfile(_ body: Data) -> Bool {
+        (try? JSONDecoder().decode(ErrorEnvelope.self, from: body))?.error.code == "profile_not_found"
+    }
 }
 
 private extension ProfileBody {
     enum CodingKeys: String, CodingKey {
         case installedAt = "installed_at"
+        case isMadeByLogout = "made_by_logout"
         case appVersion = "app_version"
         case build
         case osVersion = "os_version"
