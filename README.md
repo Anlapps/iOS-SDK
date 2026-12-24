@@ -167,6 +167,25 @@ There's nothing to call. At launch the SDK reads the AdServices token, asks Appl
 - The token itself goes to apti too, as `asa_token`.
 - The simulator has no token, so test this on a device.
 
+#### Other SDKs' ids
+
+Give the SDK the ids other services know the install by, under the keys of Adapty's `setIntegrationIdentifier`. With Firebase's app instance id the server sends the install's purchases, trials and refunds to Firebase and Google Analytics, when that integration is on for the app in the console:
+
+```swift
+FirebaseApp.configure()
+Apti.setIntegrationIdentifier(
+    .firebaseAppInstanceId(Analytics.appInstanceID()),   // nil without consent: the key is removed
+    .appsflyerId(AppsFlyerLib.shared().getAppsFlyerUID())
+)
+```
+
+- Call it at every launch, once each SDK is configured. Calls made before `activate` wait for it.
+- The ids go in the profile's custom attributes, next to yours, and count toward their 30 keys. The SDK keeps them between launches, sends them with every launch's registration and again when one changes, and retries until the server has them.
+- They belong to the install: after `identify` or `logout` they go on with the new profile. Your own custom attributes stay with the old one.
+- `nil` or an empty id removes its key, so pass what the SDK gave as it is.
+- The keys are Adapty's: `adjustDeviceId`, `airbridgeDeviceId`, `amplitudeUserId`, `amplitudeDeviceId`, `appmetricaDeviceId`, `appmetricaProfileId`, `appsflyerId`, `branchId`, `facebookAnonymousId`, `firebaseAppInstanceId`, `mixpanelUserId`, `oneSignalSubscriptionId`, `oneSignalPlayerId`, `posthogDistinctUserId`, `pushwooshHWID`, `tenjinAnalyticsInstallationId`. Another service's: `Apti.IntegrationIdentifier(key: "my_sdk_id", value: id)`. The server keeps every id; it sends events to Firebase and Google Analytics only.
+- Once the server sends purchases to Google, don't log them from the app as well (`Analytics.logTransaction`, a `purchase` event), and don't leave another service sending them: revenue would count twice.
+
 ### 5. Sign in, if the app has accounts
 
 ```swift
@@ -319,13 +338,13 @@ When apti is to sell instead, take the other SDK out and turn `.sdk` on in the s
 | `getFlow` / `getPaywall`, `getPaywallProducts` | `getPlacement`, `getProducts(for:)` |
 | `makePurchase`, `restorePurchases` | the same names |
 | `getProfile`, `AdaptyDelegate.didLoadLatestProfile` | the same names; `accessLevels["premium"]?.isActive` too |
-| `identify`, `logout`, `updateProfile`, `updateAttribution` | the same names |
+| `identify`, `logout`, `updateProfile`, `updateAttribution`, `setIntegrationIdentifier` | the same names |
 | `logShowFlow` / `logShowPaywall` | `logShowPaywall`, only for a paywall you draw |
 | `AdaptyUI` | `AptiUI` |
 
 - **Users keep what they bought.** The SDK reads the App Store's own transactions, so an existing subscriber has access at the first launch of the new version, with nothing to restore. Access given by hand in the other service's console isn't in the App Store and doesn't come over.
 - **Set up first:** the products and their access levels in the console, and `productAccess` in the app.
-- **Integrations** the other service ran from its server (purchase events to analytics and ad networks) end with it. Move them before you ship.
+- **Integrations** the other service ran from its server (purchase events to analytics and ad networks) end with it. Move them before you ship. apti sends purchases to Firebase and Google Analytics itself, with the app instance id from `setIntegrationIdentifier`.
 
 ## Profile fields
 
@@ -405,6 +424,7 @@ What the SDK sends with the profile:
 - the identifier for vendor (IDFV) and the App Store storefront country;
 - the Apple Search Ads token, Apple's answer about it and the attribution you pass;
 - your `customerUserId` and custom attributes;
+- the ids other SDKs gave the install, passed with `setIntegrationIdentifier`;
 - signed App Store transactions.
 
 What it sends about a flow: the screens seen, the buttons tapped, the paywalls shown, purchases and restores, and, when a flow is completed, the answers the user gave, text typed into its fields included. If a flow asks for a name or other personal data, say so in the app's own privacy answers.

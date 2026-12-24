@@ -26,6 +26,40 @@ extension Engine {
         scheduleRegistration()
     }
 
+    /// Puts the install's integration ids in the custom attributes and schedules a registration
+    /// when one changed. An id the service did not give removes its key.
+    func setIntegrationIdentifiers(_ identifiers: [Apti.IntegrationIdentifier]) async {
+        var changed = false
+        var keys = Set(state.integrationKeys ?? [])
+        for identifier in identifiers {
+            let key = identifier.key.rawValue
+            guard ProfileLimits.isValidKey(key) else {
+                dependencies.log.warning("An integration id's key must be 1 to 128 characters; one was not sent")
+                continue
+            }
+            guard let value = identifier.value else {
+                keys.remove(key)
+                if applyAttributeChange(key: key, value: nil) { changed = true }
+                continue
+            }
+            if identifier.key == .firebaseAppInstanceId, !Self.isFirebaseAppInstanceId(value) {
+                dependencies.log.warning(
+                    "firebase_app_instance_id is not the 32 hexadecimal characters of Analytics.appInstanceID(); the server keeps it but cannot use it"
+                )
+            }
+            if applyAttributeChange(key: key, value: .string(value)) { changed = true }
+            if state.pending.customAttributes[key] == .string(value) { keys.insert(key) }
+        }
+        let sortedKeys = keys.sorted()
+        let keysChanged = sortedKeys != (state.integrationKeys ?? [])
+        if keysChanged {
+            state.integrationKeys = sortedKeys.isEmpty ? nil : sortedKeys
+        }
+        guard changed || keysChanged else { return }
+        save()
+        if changed { scheduleRegistration() }
+    }
+
     /// Keeps the app's attribution and sends it, with Apple's fields once Apple
     /// answered, unless the server already has this exact content.
     func updateAttribution(_ attribution: Apti.Attribution) async {
@@ -150,6 +184,11 @@ extension Engine {
 }
 
 private extension Engine {
+    /// What `Analytics.appInstanceID()` gives: 32 hexadecimal characters.
+    static func isFirebaseAppInstanceId(_ value: String) -> Bool {
+        value.utf8.count == 32 && value.utf8.allSatisfy { (48...57).contains($0) || (65...70).contains($0) || (97...102).contains($0) }
+    }
+
     /// Returns whether the custom attribute map changed.
     func applyAttributeChange(key: String, value: Apti.AttributeValue?) -> Bool {
         guard ProfileLimits.isValidKey(key) else {

@@ -59,6 +59,16 @@ public enum Apti {
         Activation.shared.enqueue { await $0.updateProfile(parameters) }
     }
 
+    /// Ids other SDKs gave this install, under the keys of Adapty's `setIntegrationIdentifier`. They
+    /// go in the profile's custom attributes; with Firebase's app instance id the server sends the
+    /// install's purchases to Firebase and Google Analytics. Pass them at every launch, once each
+    /// SDK is configured. They are kept between launches, sent with every launch's registration
+    /// and again when one changes, and go over to the next profile after `identify` and `logout`.
+    /// A `nil` id removes its key.
+    public static func setIntegrationIdentifier(_ identifiers: IntegrationIdentifier...) {
+        Activation.shared.enqueue { await $0.setIntegrationIdentifiers(identifiers) }
+    }
+
     /// Sends what an attribution SDK reported. Unchanged content is not sent again.
     public static func updateAttribution(_ attribution: Attribution) {
         Activation.shared.enqueue { await $0.updateAttribution(attribution) }

@@ -192,6 +192,30 @@ struct SignInTests {
         #expect(await services.access.levels().contains(where: \.isActive))
     }
 
+    @Test("The install's integration ids go over to the next profile at a sign-in and a sign-out")
+    func integrationIdsGoOver() async throws {
+        let device = DeviceBench()
+        await device.serve(testProfileId)
+        await device.activate()
+        device.activation.enqueue { await $0.setIntegrationIdentifiers([.appsflyerId("af-1")]) }
+        device.activation.enqueue { await $0.updateProfile(Apti.ProfileParameters().with(customAttribute: "gold", forKey: "plan")) }
+        await device.activation.waitUntilIdle()
+
+        await device.serve(other, user: "u-2")
+        await device.identified(as: other)
+        try await device.activation.identify("u-2")
+        await device.activation.waitUntilIdle()
+        let signedIn = try #require(await device.requests("profiles/\(other)").first { $0.method == "POST" })
+        #expect(json(signedIn)["custom_attributes"] as? [String: String] == ["appsflyer_id": "af-1"])
+
+        try await device.activation.logout()
+        await device.activation.waitUntilIdle()
+        let fresh = try #require(device.activation.profileId)
+        let signedOut = try #require(await device.requests("profiles/\(fresh)").first { $0.method == "POST" })
+        #expect(json(signedOut)["custom_attributes"] as? [String: String] == ["appsflyer_id": "af-1"])
+        #expect(json(signedOut)["installed_at"] as? String == "2026-01-01T00:00:00Z")
+    }
+
     @Test("A sign-out starts a new profile without access, marked as no install, also at the next launch")
     func logout() async throws {
         let device = DeviceBench(history: [bought], owned: [year])

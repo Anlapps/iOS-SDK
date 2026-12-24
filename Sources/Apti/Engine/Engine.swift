@@ -86,6 +86,10 @@ actor Engine {
             requeueAppleAdsForNewOwner()
         }
         state.evict(now: dependencies.now())
+        // The protocol asks for the integration ids at every registration: the server may not have them any more.
+        if state.holdsIntegrationIds {
+            state.pending.customAttributesPending = true
+        }
         save()
         hasStarted = true
         needsRegistration = true

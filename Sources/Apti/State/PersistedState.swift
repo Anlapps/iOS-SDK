@@ -78,6 +78,14 @@ struct PersistedState: Codable, Sendable, Equatable {
     var isMadeByLogout: Bool?
     /// The first transactions of the chains that belong to a user who left this device.
     var othersChains: [String]?
+    /// Custom attribute keys set by `setIntegrationIdentifier`, sorted: ids of the install, not
+    /// of a user, so they go over to the device's next profile.
+    var integrationKeys: [String]?
+
+    /// Whether the custom attributes hold one of the install's integration ids.
+    var holdsIntegrationIds: Bool {
+        (integrationKeys ?? []).contains { pending.customAttributes[$0] != nil }
+    }
 
     /// Drops reports older than 30 days, keeps the 100 newest, and the last 5,000 reported ids.
     mutating func evict(now: Date) {
@@ -109,11 +117,17 @@ struct PersistedState: Codable, Sendable, Equatable {
     }
 
     /// The device goes over to another profile: a user signed in or out. What the app told about
-    /// the previous one stays with them, and so does the install's attribution. Transactions
-    /// already reported are not reported again: each stays with the profile that reported it.
+    /// the previous one stays with them, and so does the install's attribution; the install's
+    /// integration ids go on to the next one. Transactions already reported are not reported
+    /// again: each stays with the profile that reported it.
     mutating func move(to owner: StateOwner, userId: String?, isLogout: Bool, leaving chains: [String]) {
         self.owner = owner
+        let keys = Set(integrationKeys ?? [])
+        let installIds = pending.customAttributes.filter { keys.contains($0.key) }
         pending = .empty
+        pending.customAttributes = installIds
+        pending.customAttributesPending = !installIds.isEmpty
+        integrationKeys = installIds.isEmpty ? nil : installIds.keys.sorted()
         asaTokenDelivered = true
         signedInUserId = userId
         isMadeByLogout = isLogout ? true : nil
