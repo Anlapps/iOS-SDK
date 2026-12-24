@@ -57,6 +57,8 @@ public final class AptiFlowController: UIViewController {
     var historyDepth = 0
     var keyboard: CGFloat = 0
     var isClosedByGesture = false
+    /// The products the App Store did not return in time, asked for again.
+    var productsAsked: Task<Void, Never>?
 
     init(configuration: AptiUI.FlowConfiguration, delegate: (any AptiFlowControllerDelegate)?) {
         self.configuration = configuration
@@ -116,6 +118,7 @@ public final class AptiFlowController: UIViewController {
         super.viewDidAppear(animated)
         isClosedByGesture = false
         session.start()
+        askForMissingProducts()
         delegate?.flowControllerDidAppear(self)
     }
 
@@ -191,6 +194,7 @@ extension AptiFlowController: FlowSessionDelegate {
     }
 
     package func session(_ session: FlowSession, didEnd ending: FlowEnding) {
+        productsAsked?.cancel()
         let result = AptiUI.FlowResult(ending, answers: session.runner.answers)
         if let delegate {
             delegate.flowController(self, didFinish: result)
@@ -240,6 +244,23 @@ extension AptiUI.FlowResult {
 // MARK: - Screens
 
 private extension AptiFlowController {
+    /// While the flow is shown, the products the App Store did not return in time are asked for
+    /// again, a few times with growing pauses; those that come are drawn at once.
+    func askForMissingProducts() {
+        guard productsAsked == nil, !session.missingProducts.isEmpty else { return }
+        let services = configuration.services
+        productsAsked = Task { [weak self] in
+            for pause in Self.productPauses {
+                try? await Task.sleep(nanoseconds: UInt64(pause * 1_000_000_000))
+                guard !Task.isCancelled, let missing = self?.session.missingProducts, !missing.isEmpty else { return }
+                let found = await services.productsAgain(missing)
+                self?.session.take(products: found)
+            }
+        }
+    }
+
+    static let productPauses: [TimeInterval] = [0.5, 1, 2, 4, 8]
+
     /// Whether the controller, or what holds it, goes away for good, and not under another screen.
     var isLeaving: Bool {
         var controller: UIViewController? = self
@@ -293,6 +314,7 @@ private extension AptiFlowController {
         view.addSubview(next)
         next.screen = node
         fit(next)
+        drawing.flow.pictures(oneTapFrom: node.id).forEach(drawing.media.load)
         shown = next
         setNeedsStatusBarAppearanceUpdate()
         guard animated, let last, view.window != nil else {

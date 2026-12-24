@@ -54,6 +54,8 @@ actor PlacementLoader {
     /// The file last read, with its content; `nil` content: it could not be read.
     var fallbackFile: (url: URL, content: FallbackFile?)?
     var manifestRefresh: Task<Void, Never>?
+    /// When the CDN last answered for each environment's manifest.
+    var manifestReadAt: [WireEnvironment: Date] = [:]
     /// The profile was replaced: nothing is stored any more.
     var isStopped = false
 
@@ -87,8 +89,18 @@ actor PlacementLoader {
     }
 
     /// An answer about the profile: what it sees may have changed, so every stored decision is
-    /// asked for again. It may still be shown when the server does not answer.
-    func endFreshness() {
+    /// asked for again. It may still be shown when the server does not answer. A change of custom
+    /// attributes no audience of the manifest reads changes no decision.
+    func endFreshness(after change: AudienceChange = .everything) async {
+        switch change {
+        case .none:
+            return
+        case .custom(let keys):
+            let environment = await context.environment()
+            if let read = manifest(environment).customKeys, read.isDisjoint(with: keys) { return }
+        case .everything:
+            break
+        }
         for key in decisions.entries.keys {
             decisions.entries[key]?.isFresh = false
         }
@@ -129,11 +141,12 @@ actor PlacementLoader {
             }
             if let placement {
                 // The published state may have moved on; the next showing sees it.
-                refreshManifest()
+                refreshManifest(ifReadBefore: now().addingTimeInterval(-Self.manifestReuse), environment)
                 return placement
             }
         }
 
+        prefetchOffline(key, environment, unreleased: unreleased)
         let answer = await deadline.value(of: request(key, environment)) ?? nil
         let waited = Self.milliseconds(since: started)
         if let answer {
@@ -206,6 +219,8 @@ extension PlacementLoader {
         var content: FlowManifest?
         /// The CDN said there is none: the app's flows are switched off.
         var isMissing = false
+        /// The custom attributes its audiences read; `nil` when not known.
+        var customKeys: Set<String>?
     }
 
     struct StoredDecision: Codable {
@@ -236,6 +251,8 @@ extension PlacementLoader {
 
 private extension PlacementLoader {
     static let fileLifetime: TimeInterval = 60 * 86_400
+    /// A fresh decision reads the manifest again when it was read longer ago than this.
+    static let manifestReuse: TimeInterval = 300
     static let decisionsFile = "decisions.json"
 
     static func id(_ key: String, _ environment: WireEnvironment) -> String {
@@ -332,14 +349,42 @@ private extension PlacementLoader {
             state.isMissing = true
         } else {
             state.content = files.read(name)
+            state.customKeys = state.content == nil ? nil : files.read(name, as: JSONValue.self).flatMap(Self.customKeys)
         }
         manifests[environment] = state
         return state
     }
 
+    /// The custom attributes the audiences in `json` read; `nil` when one cannot be told.
+    static func customKeys(in json: JSONValue) -> Set<String>? {
+        var keys: Set<String> = []
+        var isReadable = true
+        func walk(_ value: JSONValue) {
+            switch value {
+            case .object(let object):
+                if object["attr"] == .string("custom") {
+                    if case .string(let key)? = object["key"] { keys.insert(key) } else { isReadable = false }
+                }
+                object.values.forEach(walk)
+            case .array(let items):
+                items.forEach(walk)
+            default:
+                break
+            }
+        }
+        walk(json)
+        return isReadable ? keys : nil
+    }
+
     /// Written in the manifest's place when the CDN has none.
     struct MissingManifest: Codable {
         let isMissing: Bool
+    }
+
+    /// Reads the manifest again unless the CDN answered for it since `date`.
+    func refreshManifest(ifReadBefore date: Date, _ environment: WireEnvironment) {
+        if let readAt = manifestReadAt[environment], readAt >= date, readAt <= now() { return }
+        refreshManifest()
     }
 
     @discardableResult
@@ -363,11 +408,14 @@ private extension PlacementLoader {
                 return
             }
             files.write(data, named: Self.manifestFile(environment))
-            manifests[environment] = ManifestState(content: manifest)
+            let keys = (try? JSONDecoder().decode(JSONValue.self, from: data)).flatMap(Self.customKeys)
+            manifests[environment] = ManifestState(content: manifest, customKeys: keys)
+            manifestReadAt[environment] = now()
             log.debug(LogLine.manifestRead(manifest, environment))
         case .missing:
             files.write(MissingManifest(isMissing: true), Self.manifestFile(environment))
             manifests[environment] = ManifestState(isMissing: true)
+            manifestReadAt[environment] = now()
             log.info(LogLine.noManifest(environment))
         case .failed:
             log.debug("The flows' manifest could not be fetched; the one on the device is used")
@@ -426,6 +474,20 @@ private extension PlacementLoader {
         }
         bundles[hash] = bundle
         return bundle
+    }
+
+    /// Downloads, once the manifest on its way is here, the bundle of the flow it gives the
+    /// placement: what is shown when the server's answer does not come in time.
+    func prefetchOffline(_ key: String, _ environment: WireEnvironment, unreleased: Bool) {
+        Task {
+            await self.settleManifest()
+            guard case .flow(let hash, _)? = self.manifest(environment).content?
+                    .decision(for: key, sdkVersion: Apti.sdkVersion, unreleased: unreleased)?.content,
+                  self.bundles[hash] == nil, self.files.existing(.bundle, hash: hash) == nil,
+                  self.fallback()?.bundles[hash] == nil
+            else { return }
+            _ = self.download(.bundle, hash: hash, path: "b/\(hash).json", pathExtension: "")
+        }
     }
 
     /// The file, when the device or the fallback file has it.

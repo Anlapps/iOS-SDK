@@ -15,10 +15,14 @@ final class Show: AptiFlowControllerDelegate {
     var events: [AptiUI.FlowEvent] = []
     var opened: [URL] = []
 
-    init(_ name: String, products: [String] = [], locale: String = "en", handler: FakeHandler? = nil) throws {
+    /// - Parameter store: what the App Store returns when asked while the flow is shown.
+    init(
+        _ name: String, products: [String] = [], locale: String = "en", handler: FakeHandler? = nil,
+        store: FakeProducts = FakeProducts(), log: Log = Log(level: .none)
+    ) throws {
         // Screens change at once: while one slides away nothing is tapped.
         UIView.setAnimationsEnabled(false)
-        let bench = ServicesBench()
+        let bench = ServicesBench(products: store, log: log)
         self.bench = bench
         let document = try #require(try WebCase.recorded("screens").first { $0.name.hasPrefix(name) }).flow
         let flow = Apti.Flow(bundle: FlowBundle(flow: document, assets: [:]))
@@ -127,6 +131,27 @@ struct ControllerTests {
             return
         }
         #expect(show.events.map(\.name).suffix(3) == ["purchase_started", "purchase_completed", "flow_completed"])
+    }
+
+    @Test("Products the App Store did not return in time are asked for again while the flow is shown")
+    func lateProducts() async throws {
+        let store = FakeProducts(returned: ["weekly": .oracle("weekly"), "yearly": .oracle("yearly")])
+        let show = try Show("paywall-paywall", products: [], store: store)
+        #expect(show.element("plan_weekly") == nil)
+
+        #expect(await eventually { show.element("plan_weekly") != nil && show.element("plan_yearly") != nil })
+        #expect(show.events.map(\.name) == ["products_missing", "screen_view", "paywall_shown"])
+        #expect(show.controller.session.runner.state.values["plans"] != nil)
+    }
+
+    @Test("Asking again for products the App Store does not have warns no more than the first ask did")
+    func absentProducts() async throws {
+        let recorder = LogRecorder()
+        let show = try Show("paywall-paywall", products: [], log: recorder.log())
+        try await Task.sleep(for: .milliseconds(800))
+
+        #expect(show.element("plan_weekly") == nil)
+        #expect(recorder.lines(.warning, containing: "did not return").isEmpty)
     }
 
     @Test("A cancelled purchase leaves the screen as it was")

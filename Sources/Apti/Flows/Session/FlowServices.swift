@@ -46,8 +46,8 @@ package final class FlowServices: Sendable {
     /// Before the engine starts: what it learns reaches the stored decisions and the access levels.
     func connect() async {
         await engine.setAnswerHandlers(
-            profile: { [loader, access] answer in
-                await loader.endFreshness()
+            profile: { [loader, access] answer, change in
+                await loader.endFreshness(after: change)
                 if let answer { await access.take(view: answer) }
             },
             transactions: { [access] answer, refused in await access.take(answer: answer, refused: refused) }
@@ -102,6 +102,17 @@ package final class FlowServices: Sendable {
         let source = products
         let found = await firstResult(within: wait ?? FlowManifest.defaultFetchTimeout) { await source.products(ids) } ?? [:]
         noteMissing(ids, found)
+        return found
+    }
+
+    /// The products StoreKit had not returned, asked for again while a flow is shown. Those still
+    /// missing were already warned of.
+    package func productsAgain(_ ids: [String]) async -> [String: Apti.Product] {
+        guard !ids.isEmpty else { return [:] }
+        let wait = await loader.fetchTimeout()
+        let source = products
+        let found = await firstResult(within: wait) { await source.products(ids) } ?? [:]
+        if !found.isEmpty { log.debug(LogLine.productsCame(found.count, of: ids.count)) }
         return found
     }
 

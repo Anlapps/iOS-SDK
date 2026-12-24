@@ -95,11 +95,11 @@ enum Published {
         return manifest
     }
 
-    static func flowPlacement(_ flows: [[String: Any]], enabled: Bool = true) -> [String: Any] {
+    static func flowPlacement(_ flows: [[String: Any]], enabled: Bool = true, audience: Any = NSNull()) -> [String: Any] {
         [
             "type": "flow", "enabled": enabled, "salt": "s",
             "rules": flows.enumerated().map { index, flow in
-                ["id": "r\(index)", "audience": NSNull(), "variants": [["id": "v0", "weight": 10_000, "flow": flow]]] as [String: Any]
+                ["id": "r\(index)", "audience": audience, "variants": [["id": "v0", "weight": 10_000, "flow": flow]]] as [String: Any]
             }
         ]
     }

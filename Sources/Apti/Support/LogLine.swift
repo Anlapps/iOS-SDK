@@ -22,6 +22,7 @@ enum LogLine {
         return parts.isEmpty ? "The server took the profile" : "The server took the profile with " + parts.joined(separator: "; ")
     }
 
+    static let profileUnchanged = "Nothing new for the profile since its last registration; none was sent"
     static let profileWaits = "The profile could not be sent (no network, or the server is busy); it is sent again later"
     static let reportsWait = "Purchases could not be sent (no network, or the server is busy); they are sent again later"
 
@@ -76,6 +77,10 @@ enum LogLine {
 
     static func missingProducts(_ missing: [String], of count: Int) -> String {
         "The App Store did not return \(missing.count) of \(count) products: " + missing.joined(separator: ", ")
+    }
+
+    static func productsCame(_ count: Int, of asked: Int) -> String {
+        "The App Store returned \(count) of the \(asked) missing products when asked again; they are drawn"
     }
 
     static func manifestRead(_ manifest: FlowManifest, _ environment: WireEnvironment) -> String {

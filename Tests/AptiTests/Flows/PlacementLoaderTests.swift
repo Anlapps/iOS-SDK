@@ -103,6 +103,96 @@ struct PlacementLoaderTests {
         #expect(placement.eventProperties["publication_id"] == .string(Published.publication))
     }
 
+    @Test("While the server is awaited, the manifest's flow is downloaded: a server too late leaves it to show")
+    func manifestFlowDownloadedMeanwhile() async throws {
+        let everyone = Published.bundle(title: "everyone")
+        await bench.publish(
+            Published.manifest(["main": Published.flowPlacement([Published.flowReference(everyone, minSdk: "0.1.0")])]),
+            bundles: [everyone]
+        )
+        let loader = bench.loader()
+        await loader.start()
+        await loader.manifestRefresh?.value
+        await bench.cdn.setDelay(0.15)
+        await bench.transport.route(path, [Published.flowDecision(bundle)])
+        await bench.transport.setDelay(1)
+
+        let placement = try #require(await loader.load("main", timeout: 0.4))
+        #expect(placement.title == "everyone")
+        #expect(placement.source == .manifest)
+    }
+
+    @Test("So it is when the manifest itself arrives during the wait")
+    func manifestArrivesDuringTheWait() async throws {
+        let everyone = Published.bundle(title: "everyone")
+        await bench.publish(
+            Published.manifest(["main": Published.flowPlacement([Published.flowReference(everyone, minSdk: "0.1.0")])]),
+            bundles: [everyone]
+        )
+        await bench.cdn.setDelay(0.1)
+        await bench.transport.route(path, [Published.flowDecision(bundle)])
+        await bench.transport.setDelay(1)
+        let loader = bench.loader()
+        await loader.start()
+
+        let placement = try #require(await loader.load("main", timeout: 0.5))
+        #expect(placement.title == "everyone")
+    }
+
+    @Test("A change no audience of the manifest reads leaves the decisions fresh")
+    func unreadChange() async throws {
+        let audience: [String: Any] = ["all": [["not": ["attr": "custom", "key": "plan", "op": "eq", "value": "gold"]]]]
+        await bench.publish(
+            Published.manifest(["main": Published.flowPlacement([Published.flowReference(bundle)], audience: audience)]),
+            bundles: [bundle]
+        )
+        await bench.transport.route(path, [Published.flowDecision(bundle)])
+        let loader = bench.loader()
+        await loader.start()
+        await loader.manifestRefresh?.value
+        _ = await loader.load("main", timeout: nil)
+
+        await loader.endFreshness(after: .none)
+        await loader.endFreshness(after: .custom(["appsflyer_id"]))
+        _ = await loader.load("main", timeout: nil)
+        #expect(await bench.transport.count(path) == 1)
+
+        await loader.endFreshness(after: .custom(["plan"]))
+        _ = await loader.load("main", timeout: nil)
+        #expect(await bench.transport.count(path) == 2)
+    }
+
+    @Test("Without a manifest to tell what audiences read, a custom attribute ends the freshness")
+    func customChangeWithoutManifest() async throws {
+        await bench.cdn.set(Published.bundle(title: "decided"), at: "b/\(FlowFiles.sha256(bundle)).json")
+        await bench.transport.route(path, [Published.flowDecision(bundle)])
+        let loader = bench.loader()
+        _ = await loader.load("main", timeout: nil)
+
+        await loader.endFreshness(after: .custom(["appsflyer_id"]))
+        _ = await loader.load("main", timeout: nil)
+        #expect(await bench.transport.count(path) == 2)
+    }
+
+    @Test("A fresh decision reads the manifest again only when it was read a while ago")
+    func freshHitKeepsManifest() async throws {
+        await bench.publish(Published.manifest([:]), bundles: [bundle])
+        await bench.transport.route(path, [Published.flowDecision(bundle, fresh: 3_600)])
+        let loader = bench.loader()
+        await loader.start()
+        await loader.manifestRefresh?.value
+        for _ in 1...3 {
+            _ = await loader.load("main", timeout: nil)
+            await loader.manifestRefresh?.value
+        }
+        #expect(await bench.cdn.fetched.filter { $0.hasPrefix("m/") }.count == 1)
+
+        bench.clock.advance(301)
+        _ = await loader.load("main", timeout: nil)
+        await loader.manifestRefresh?.value
+        #expect(await bench.cdn.fetched.filter { $0.hasPrefix("m/") }.count == 2)
+    }
+
     @Test("A flow for a newer SDK gives its fallback, and without one nothing")
     func minSdk() throws {
         let old = Published.bundle(title: "old")

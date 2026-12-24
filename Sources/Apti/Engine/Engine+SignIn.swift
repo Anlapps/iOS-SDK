@@ -22,7 +22,7 @@ extension Engine {
         else { return nil }
         let request = TransportRequest(
             path: "identify", body: body, profileId: identity.profileId,
-            environment: await currentInstallFacts().environment, idempotencyKey: nil
+            environment: requestEnvironment(), idempotencyKey: nil
         )
         var outcome = await send(request, attempts: Self.signInAttempts)
         if case .profileNotFound = outcome, await registerAgain() {

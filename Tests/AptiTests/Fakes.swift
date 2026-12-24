@@ -83,8 +83,12 @@ final class FakeHistory: PurchaseHistorySource, Sendable {
 }
 
 struct FixedDeviceFacts: DeviceFactsProviding {
+    /// How long the device takes to answer.
+    var delay: TimeInterval = 0
+
     func collect() async -> DeviceFacts {
-        DeviceFacts(
+        await pause(delay)
+        return DeviceFacts(
             appVersion: "1.4.2", build: "142", osVersion: "18.6", deviceModel: "iPhone16,1",
             locale: "en_US", timezone: "Europe/Moscow", idfv: "IDFV-1", storeCountry: "USA"
         )
@@ -95,18 +99,29 @@ struct FixedInstallFacts: InstallFactsProviding {
     var environment: WireEnvironment = .sandbox
     /// 2026-01-01T00:00:00Z
     var originalPurchaseDate: Date? = Date(timeIntervalSince1970: 1_767_225_600)
+    /// How long StoreKit takes to answer.
+    var delay: TimeInterval = 0
 
     func collect() async -> InstallFacts {
-        InstallFacts(environment: environment, originalPurchaseDate: originalPurchaseDate)
+        await pause(delay)
+        return InstallFacts(environment: environment, originalPurchaseDate: originalPurchaseDate)
     }
+}
+
+/// A real wait: what it stands for takes time on a phone.
+func pause(_ seconds: TimeInterval) async {
+    guard seconds > 0 else { return }
+    try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
 }
 
 final class FakeAdServices: AdServicesTokenProviding, Sendable {
     let value: String?
+    let delay: TimeInterval
     let callCount = OSAllocatedUnfairLock(initialState: 0)
 
-    init(token: String? = "asa-1") {
+    init(token: String? = "asa-1", delay: TimeInterval = 0) {
         self.value = token
+        self.delay = delay
     }
 
     var calls: Int {
@@ -115,6 +130,7 @@ final class FakeAdServices: AdServicesTokenProviding, Sendable {
 
     func token() async -> String? {
         callCount.withLock { $0 += 1 }
+        await pause(delay)
         return value
     }
 }
@@ -174,6 +190,10 @@ func makeEngine(
     history: FakeHistory = FakeHistory(),
     adServices: FakeAdServices = FakeAdServices(),
     install: FixedInstallFacts = FixedInstallFacts(),
+    device: FixedDeviceFacts = FixedDeviceFacts(),
+    installFactsWait: TimeInterval = 1,
+    tokenWait: TimeInterval = 0.5,
+    fallbackEnvironment: WireEnvironment = .sandbox,
     now: Date = testNow,
     clock: TestClock? = nil,
     random: Double = 1,
@@ -188,7 +208,7 @@ func makeEngine(
             transport: transport,
             store: store,
             history: history,
-            device: FixedDeviceFacts(),
+            device: device,
             install: install,
             adServices: adServices,
             appleAds: appleAds,
@@ -198,7 +218,10 @@ func makeEngine(
             random: { random },
             registrationDebounce: 0,
             retryInterval: retryInterval,
-            log: log
+            log: log,
+            installFactsWait: installFactsWait,
+            tokenWait: tokenWait,
+            fallbackEnvironment: { fallbackEnvironment }
         )
     )
 }

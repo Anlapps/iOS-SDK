@@ -63,7 +63,7 @@ package enum FlowRequest: Sendable, Equatable {
 package struct FlowRunner: Sendable {
     package let flow: FlowDocument
     /// The products the store returned; `nil`: it was not asked, and all count as returned.
-    package let products: [String: ProductFacts]?
+    package internal(set) var products: [String: ProductFacts]?
     package internal(set) var state: FlowState
     var screenIndex: [String: Int]
 
@@ -135,6 +135,22 @@ package struct FlowRunner: Sendable {
         case .closed:
             return [FlowEvent(name: .flowClosed, screen: state.screen, properties: properties)]
         }
+    }
+
+    /// Products the store returned after the flow was shown: their tiles are drawn, a group with no
+    /// selection takes its default, and the screen counts as the paywall shown if it had none.
+    package mutating func take(products returned: [String: ProductFacts]) -> [FlowEvent] {
+        guard state.ended == nil, let known = products else { return [] }
+        let new = returned.filter { known[$0.key] == nil }
+        guard !new.isEmpty else { return [] }
+        products = known.merging(new) { old, _ in old }
+        for (name, value) in Self.startValues(flow: flow, products: products) where state.values[name] == nil {
+            state.values[name] = value
+        }
+        let scope = scope()
+        guard !state.hasShownPaywall, let screen = currentScreen, screen.products.contains(where: scope.isReturned) else { return [] }
+        state.hasShownPaywall = true
+        return [FlowEvent(name: .paywallShown, screen: state.screen)]
     }
 
     /// Each declared variable and each option group that has a selection.

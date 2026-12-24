@@ -31,10 +31,14 @@ struct SystemInstallFacts: InstallFactsProviding {
 }
 
 /// The environment without `AppTransaction`: debug and simulator builds are
-/// sandbox, so is a TestFlight build (its receipt is `sandboxReceipt`).
+/// sandbox, so is a TestFlight build (its receipt is `sandboxReceipt`), and so is a
+/// build that carries a provisioning profile (`embedded.mobileprovision`: Xcode, ad hoc and
+/// enterprise builds; the App Store removes it). StoreKit sells such builds sandbox only.
 enum InstallEnvironmentFallback {
-    static func environment(receiptFileName: String?, isDebug: Bool, isSimulator: Bool) -> WireEnvironment {
-        if isDebug || isSimulator || receiptFileName == "sandboxReceipt" {
+    static func environment(
+        receiptFileName: String?, isDebug: Bool, isSimulator: Bool, hasProvisioningProfile: Bool
+    ) -> WireEnvironment {
+        if isDebug || isSimulator || receiptFileName == "sandboxReceipt" || hasProvisioningProfile {
             return .sandbox
         }
         return .production
@@ -44,7 +48,8 @@ enum InstallEnvironmentFallback {
         environment(
             receiptFileName: Bundle.main.appStoreReceiptURL?.lastPathComponent,
             isDebug: isDebugBuild,
-            isSimulator: isSimulatorBuild
+            isSimulator: isSimulatorBuild,
+            hasProvisioningProfile: Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision") != nil
         )
     }
 }

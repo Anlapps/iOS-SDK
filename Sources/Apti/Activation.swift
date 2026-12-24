@@ -219,8 +219,6 @@ extension Activation {
 private extension Activation {
     static let maxBuffered = 50
     static let registrationDebounce: TimeInterval = 2
-    /// StoreKit may take its time to tell a sandbox install from a production one.
-    static let environmentWait: TimeInterval = 2
 
     /// Takes the Keychain read for this caller, or asks the caller already
     /// reading it to read once more.
@@ -259,10 +257,7 @@ private extension Activation {
         let files = FlowFiles(directory: FlowFiles.defaultDirectory())
         let appVersion = BundleInfo.appVersion(Bundle.main.infoDictionary)
         let transport = HTTPTransport(configuration: configuration, appVersion: appVersion)
-        let environment: @Sendable () async -> WireEnvironment = {
-            await firstResult(within: environmentWait) { await engine.currentInstallFacts().environment }
-                ?? InstallEnvironmentFallback.current()
-        }
+        let environment: @Sendable () async -> WireEnvironment = { await engine.requestEnvironment() }
         let context = LoaderEnvironment(
             profileId: identity.profileId, apiKey: configuration.apiKey, environment: environment,
             awaitRegistration: { await engine.awaitRegistration() },

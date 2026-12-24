@@ -38,7 +38,7 @@ package final class FlowSession {
 
     package let flow: Apti.Flow
     package let texts: FlowTexts
-    package let products: [String: Apti.Product]
+    package internal(set) var products: [String: Apti.Product]
     package weak var delegate: (any FlowSessionDelegate)?
     package internal(set) var runner: FlowRunner
     /// The purchase or restore in progress: other taps and the closing gestures do nothing.
@@ -64,6 +64,9 @@ package final class FlowSession {
     }
 
     package var isEnded: Bool { runner.state.ended != nil }
+
+    /// The flow's products the store has not returned.
+    package var missingProducts: [String] { flow.productIds.filter { products[$0] == nil } }
     package var scope: FlowScope { runner.scope(locale: texts.shownLocale) }
 
     /// Whether the system's closing gestures work now.
@@ -109,6 +112,16 @@ package final class FlowSession {
     package func input(_ element: String, text: String) {
         guard running == nil else { return }
         runner.input(element, text: text)
+        delegate?.sessionDidChange(self)
+    }
+
+    /// Products the store returned after the flow was shown: they are drawn now.
+    package func take(products returned: [String: Apti.Product]) {
+        guard hasStarted, !isEnded else { return }
+        let new = returned.filter { products[$0.key] == nil }
+        guard !new.isEmpty else { return }
+        products.merge(new) { old, _ in old }
+        runner.take(products: new.mapValues(\.facts)).forEach { send($0) }
         delegate?.sessionDidChange(self)
     }
 

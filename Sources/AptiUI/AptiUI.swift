@@ -91,6 +91,7 @@ extension AptiUI {
         // Pictures already on the device are there from the first moment; the others come later.
         let first = document.screen(document.start)?.pictures ?? []
         _ = await firstResult(within: Self.pictureWait) { await media.wait(for: first) }
+        document.pictures(oneTapFrom: document.start).forEach(media.load)
         let asked = locale ?? LocaleTag.device(preferred: Locale.preferredLanguages, offered: document.translatedLocales)
         return FlowConfiguration(
             placement: placement, locale: document.shownLocale(for: asked), products: await products, flow: flow, media: media,
@@ -127,9 +128,32 @@ extension FlowDocument.Screen {
         add(fill)
         forEachElement { element in
             add(element.fill ?? [])
+            add(element.selected?.fill ?? [])
             if case .image(let asset, _) = element.kind { hashes.insert(asset) }
         }
         return hashes
+    }
+}
+
+extension FlowDocument {
+    /// The pictures of the screens one tap away from `id`: those its elements go to, and the next
+    /// one when an element goes on. They are read while `id` is shown, so the next screen opens
+    /// with them, a video's poster among them.
+    func pictures(oneTapFrom id: String) -> Set<String> {
+        guard let index = screens.firstIndex(where: { $0.id == id }) else { return [] }
+        var targets: [String] = []
+        var goesOn = false
+        screens[index].forEachElement { element in
+            for action in element.onTap {
+                switch action {
+                case .goTo(let screen): targets.append(screen)
+                case .next: goesOn = true
+                default: break
+                }
+            }
+        }
+        if goesOn, index + 1 < screens.count { targets.append(screens[index + 1].id) }
+        return targets.compactMap(screen).reduce(into: []) { $0.formUnion($1.pictures) }
     }
 }
 #endif

@@ -17,7 +17,7 @@ enum RequestSource: String, Codable, Sendable {
 
 /// Body of `POST /v1/profiles/{profile_id}`. A `nil` field is left out, so the
 /// server keeps its stored value; `customerUserId == .clear` sends `null`.
-struct ProfileBody: Encodable, Sendable {
+struct ProfileBody: Encodable, Sendable, Equatable {
     var installedAt: Date?
     /// Started by a sign-out: no new install.
     var isMadeByLogout: Bool?
@@ -61,6 +61,21 @@ struct ProfileBody: Encodable, Sendable {
         try container.encodeIfPresent(attribution, forKey: .attribution)
         try container.encodeIfPresent(customAttributes, forKey: .customAttributes)
         try container.encodeIfPresent(asaToken, forKey: .asaToken)
+    }
+}
+
+extension ProfileBody {
+    /// Whether the body tells the server nothing that `delivered` did not: no pending field, and
+    /// the same facts of the device. The install date counts for a new profile only.
+    func carriesNothingNew(after delivered: ProfileBody) -> Bool {
+        guard customerUserId == nil, customAttributes == nil, attribution == nil, asaToken == nil else { return false }
+        var facts = delivered
+        facts.installedAt = installedAt
+        facts.customerUserId = nil
+        facts.customAttributes = nil
+        facts.attribution = nil
+        facts.asaToken = nil
+        return facts == self
     }
 }
 

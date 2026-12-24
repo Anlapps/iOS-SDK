@@ -156,6 +156,7 @@ private extension Engine {
                 return true
             }
             // The report overtook the registration: register, then the same key again.
+            forgetDeliveredProfile()
             guard await register() else { return false }
             outcome = await send(request)
         }
@@ -170,7 +171,8 @@ private extension Engine {
             }
             state.markReported((reply?.accepted ?? []) + (reply?.rejected.compactMap(\.transactionId) ?? []))
             remove(report)
-            await onProfileAnswer?(nil)
+            // The access levels may have changed.
+            await onProfileAnswer?(nil, .everything)
             await onTransactionsAnswer?(answer, reply?.rejected.compactMap(\.transactionId) ?? [])
             return true
         case .drop(let status):

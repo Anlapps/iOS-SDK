@@ -81,6 +81,9 @@ struct PersistedState: Codable, Sendable, Equatable {
     /// Custom attribute keys set by `setIntegrationIdentifier`, sorted: ids of the install, not
     /// of a user, so they go over to the device's next profile.
     var integrationKeys: [String]?
+    /// The owner whose profile the server took. Its install date and environment were fixed then,
+    /// so its registrations wait for no `AppTransaction`. Absent in a file of an earlier SDK.
+    var registeredOwner: StateOwner?
 
     /// Whether the custom attributes hold one of the install's integration ids.
     var holdsIntegrationIds: Bool {

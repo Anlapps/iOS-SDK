@@ -19,8 +19,10 @@ import Testing
         let file: String?
         let debug: Bool
         let simulator: Bool
+        /// The build carries a provisioning profile: Xcode, ad hoc and enterprise builds do, the App Store's do not.
+        var profile = false
         let expected: WireEnvironment
-        var testDescription: String { "\(file ?? "nil") debug:\(debug) sim:\(simulator)" }
+        var testDescription: String { "\(file ?? "nil") debug:\(debug) sim:\(simulator) profile:\(profile)" }
     }
 
     @Test(arguments: [
@@ -28,11 +30,13 @@ import Testing
         Row(file: "receipt", debug: false, simulator: false, expected: .production),
         Row(file: nil, debug: true, simulator: false, expected: .sandbox),
         Row(file: "receipt", debug: false, simulator: true, expected: .sandbox),
-        Row(file: nil, debug: false, simulator: false, expected: .production)
+        Row(file: nil, debug: false, simulator: false, expected: .production),
+        // A release build Xcode put on a phone, or an ad hoc one: StoreKit sells them nothing but sandbox.
+        Row(file: nil, debug: false, simulator: false, profile: true, expected: .sandbox)
     ])
     func fallbackEnvironment(row: Row) {
         #expect(InstallEnvironmentFallback.environment(
-            receiptFileName: row.file, isDebug: row.debug, isSimulator: row.simulator
+            receiptFileName: row.file, isDebug: row.debug, isSimulator: row.simulator, hasProvisioningProfile: row.profile
         ) == row.expected)
     }
 

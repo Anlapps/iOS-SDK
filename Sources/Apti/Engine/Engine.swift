@@ -22,6 +22,12 @@ struct EngineDependencies: Sendable {
     let log: Log
     /// How long StoreKit's history is waited for.
     var historyWait: TimeInterval = 15
+    /// How long a profile's first registration waits for `AppTransaction`, for its install date.
+    var installFactsWait: TimeInterval = 1
+    /// How long a registration waits for the AdServices token.
+    var tokenWait: TimeInterval = 0.5
+    /// The environment while `AppTransaction` has not answered: the build type tells it.
+    var fallbackEnvironment: @Sendable () -> WireEnvironment = { InstallEnvironmentFallback.current() }
 }
 
 /// The one place that talks to the server. Work goes in one pass at a time:
@@ -34,7 +40,10 @@ actor Engine {
     lazy var state: PersistedState = dependencies.store.load()
     var needsRegistration = true
     var isNetworkDisabled = false
+    /// What `AppTransaction` said, once it answered this launch.
     var installFacts: InstallFacts?
+    /// `AppTransaction`'s read, once a launch.
+    var installFactsRead: Task<InstallFacts, Never>?
     var isFlushing = false
     var needsAnotherPass = false
     var scheduledRegistration: Task<Void, Never>?
@@ -66,9 +75,13 @@ actor Engine {
     var reportWaiters: [ReportWaiter] = []
     /// The device went over to another profile: this engine sends and keeps nothing more.
     var isRetired = false
+    /// The last registration the server took this launch.
+    var deliveredBody: ProfileBody?
+    /// The custom attributes the server holds, as far as this launch knows; `nil`: not known.
+    var serverCustomAttributes: [String: Apti.AttributeValue]?
     /// Called after every answer about the profile, with the answer when it carries the profile:
     /// what the user is shown may have changed.
-    var onProfileAnswer: (@Sendable (Data?) async -> Void)?
+    var onProfileAnswer: (@Sendable (Data?, AudienceChange) async -> Void)?
     /// Called with the server's answer to a transactions report and the ids it took and refused.
     var onTransactionsAnswer: (@Sendable (Data?, [String]) async -> Void)?
 
@@ -86,6 +99,8 @@ actor Engine {
             requeueAppleAdsForNewOwner()
         }
         state.evict(now: dependencies.now())
+        // What an earlier launch delivered is what the server holds.
+        serverCustomAttributes = state.pending.customAttributesPending ? nil : state.pending.customAttributes
         // The protocol asks for the integration ids at every registration: the server may not have them any more.
         if state.holdsIntegrationIds {
             state.pending.customAttributesPending = true
@@ -145,7 +160,14 @@ actor Engine {
     /// The server does not know the profile: registers it again.
     func registerAgain() async -> Bool {
         isRegistered = false
+        forgetDeliveredProfile()
         return await awaitRegistration()
+    }
+
+    /// The server does not know the profile: what it was told this launch is not there any more.
+    func forgetDeliveredProfile() {
+        deliveredBody = nil
+        serverCustomAttributes = nil
     }
 
     /// Returns once the server has answered for these transactions, or they were never to be
@@ -161,7 +183,7 @@ actor Engine {
     }
 
     func setAnswerHandlers(
-        profile: @escaping @Sendable (Data?) async -> Void,
+        profile: @escaping @Sendable (Data?, AudienceChange) async -> Void,
         transactions: @escaping @Sendable (Data?, [String]) async -> Void
     ) {
         onProfileAnswer = profile

@@ -168,7 +168,7 @@ import Testing
         await engine.start()
         await engine.waitUntilIdle()
         let refused = OSAllocatedUnfairLock<[[String]]>(initialState: [])
-        await engine.setAnswerHandlers(profile: { _ in }, transactions: { _, ids in refused.withLock { $0.append(ids) } })
+        await engine.setAnswerHandlers(profile: { _, _ in }, transactions: { _, ids in refused.withLock { $0.append(ids) } })
         await transport.setScript([
             http(409, code: "idempotency_conflict"),
             http(200, body: #"{"accepted":[],"rejected":[{"transaction_id":"2","code":"invalid_signature"}]}"#)

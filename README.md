@@ -235,6 +235,10 @@ A flow follows the device's language, or the one passed as `locale`. When a flow
 
 `controller.answers` has the answers given so far, for example at each `screen_view`.
 
+Products the App Store did not return in time are asked for again while the flow is shown, 0.5, 1, 2, 4 and 8 seconds apart. Those that come are drawn at once, and the screen's `paywall_shown` is sent then. Until then, an element that reads a missing product is not drawn: its conditions don't hold, `ne` included, as in the console's preview.
+
+The pictures of the screens one tap away, video posters among them, are read while the screen before them is shown, so the next screen opens with them.
+
 ### Who buys in a flow
 
 **The SDK itself** in `.sdk` mode: leave `purchaseHandler` out. `didFinishPurchase` tells you how it went.
@@ -284,7 +288,9 @@ What a placement showed last is kept on the device. For the very first launch, p
 Apti.setFallback(fileURL: Bundle.main.url(forResource: "apti_fallback", withExtension: "json")!)
 ```
 
-The SDK looks in this order: what it asked for a moment ago, the server, what the placement showed last, the published settings kept on the device, the fallback file. `getPlacement` throws only when none of them has anything. The wait for the server is set in the console; `loadTimeout` changes it for one call.
+The SDK looks in this order: what it asked for a moment ago, the server, what the placement showed last, the published settings kept on the device, the fallback file. `getPlacement` throws only when none of them has anything. The wait for the server is set in the console; `loadTimeout` changes it for one call. While the server is awaited, the flow the published settings on the device give the placement is downloaded, so a server too late for the wait still leaves that flow to show.
+
+The very first launch without a network has nothing but the fallback file: nothing published is on the device yet, and the server decides only for a registered profile.
 
 ## Next to another purchase SDK
 
@@ -382,7 +388,9 @@ Every `with` returns a changed copy, as in `AdaptyConfiguration`.
 | `with(logLevel:)` | `.warning` | the lowest level written to the system log |
 | `with(unreleasedFlows:)` | `false` | whether the sandbox also shows flows published for an SDK that is not released yet; for a build with that SDK, never in production |
 
-The install date is taken in this order: `installDate` from the configuration, then `AppTransaction.originalPurchaseDate` (so shipping the SDK to an app with existing users doesn't look like a wave of new installs), then the first launch with the SDK.
+The install date is taken in this order: `installDate` from the configuration, then `AppTransaction.originalPurchaseDate` (so shipping the SDK to an app with existing users doesn't look like a wave of new installs), then the first launch with the SDK. The server fixes it at the profile's first registration, so only that one waits for `AppTransaction`, and for at most 1 second: placements wait for the registration.
+
+The environment, sandbox or production, is `AppTransaction`'s once it answered, and until then the build's: debug and simulator builds, TestFlight builds (`sandboxReceipt`) and builds that carry a provisioning profile (Xcode, ad hoc and enterprise; the App Store removes it) are sandbox.
 
 ### The log
 
@@ -442,7 +450,9 @@ So a launch in the background before the first unlock never splits one person in
 
 ## How it works
 
-- **Registration** runs at every launch and after `updateProfile` or `updateAttribution`. Calls within 2 seconds of each other become one request, and registration always goes before reports.
+- **Registration** runs at every launch and after `updateProfile` or `updateAttribution`. Calls within 2 seconds of each other become one request, and registration always goes before reports. A registration that would tell the server nothing new is not sent. The install's facts, the device's and the Apple Ads token are read side by side; the token is waited for at most 0.5 seconds, and the next registration carries it if it is late.
+- **Decisions** the server made for placements are kept for the time it says. After an answer about the profile they are asked for again only when it changed what audiences read: the store country, the locale, the sign-in, the access levels, or a custom attribute an audience of the published settings reads.
+- **The published settings** are read at launch, when a decision names a newer publication, and when a kept decision is shown and they were read more than 5 minutes ago.
 - **Apple Ads** is looked up at launch until Apple answers. While Apple has no record yet, the SDK asks three times, 5 seconds apart, then again on the next launch. After five launches without a record it stops asking. If AppsFlyer data was sent by an earlier SDK version, the Apple fields are added with AppsFlyer's next callback, so they never replace it.
 - **Transactions from an Xcode StoreKit configuration** open their access on the device and are never sent: the server can't verify them. Test the server's side in the sandbox or TestFlight.
 - **Access** is asked of the server at launch, after a purchase, when a level ends and when the app comes back, and kept on the device. A purchase the server hasn't seen yet counts from the first moment.

@@ -89,8 +89,13 @@ extension Engine {
         needsRegistration = false
         isRegistering = true
         defer { isRegistering = false }
-        let install = await currentInstallFacts()
-        let device = await dependencies.device.collect()
+        // Read side by side: the placements wait for this registration.
+        async let installRead = installFactsForRegistration()
+        async let deviceRead = dependencies.device.collect()
+        async let tokenRead = tokenForRegistration()
+        let install = await installRead
+        let device = await deviceRead
+        let sentToken = await tokenRead
         let sent = state.pending
 
         var body = ProfileBody()
@@ -107,13 +112,12 @@ extension Engine {
         body.customerUserId = sent.customerUserId
         body.customAttributes = sent.customAttributesPending ? sent.customAttributes : nil
         body.attribution = sent.attribution
+        body.asaToken = sentToken
 
-        var sentToken: String?
-        if configuration.collectsAppleSearchAdsToken, !state.asaTokenDelivered {
-            sentToken = await appleAdsToken()
-            body.asaToken = sentToken
+        if isRegistered, let delivered = deliveredBody, body.carriesNothingNew(after: delivered) {
+            dependencies.log.debug(LogLine.profileUnchanged)
+            return true
         }
-
         guard let data = try? JSONEncoder().encode(body) else {
             dependencies.log.error("The profile body could not be encoded")
             return true
@@ -130,16 +134,25 @@ extension Engine {
         case .delivered(let answer):
             dependencies.log.info(LogLine.profileTaken(sent, tokenSent: sentToken != nil))
             settle(sent, delivered: true, tokenSent: sentToken != nil)
-            await onProfileAnswer?(answer)
+            if state.registeredOwner != currentOwner {
+                state.registeredOwner = currentOwner
+                save()
+            }
+            let change = audienceChange(to: body)
+            deliveredBody = body
+            if let map = body.customAttributes { serverCustomAttributes = map }
+            await onProfileAnswer?(answer, change)
             isRegistered = true
             resumeRegistrationWaiters()
             return true
         case .drop(let status):
             dependencies.log.error("The server refused the profile (HTTP \(status.map(String.init) ?? "?")); its pending fields are dropped")
+            if body.customAttributes != nil { serverCustomAttributes = nil }
             settle(sent, delivered: false, tokenSent: false)
             return true
         case .tooLarge:
             dependencies.log.error("The profile body is over 64 KB; its pending fields are dropped")
+            if body.customAttributes != nil { serverCustomAttributes = nil }
             settle(sent, delivered: false, tokenSent: false)
             return true
         case .retryLater(let status):
@@ -177,15 +190,63 @@ extension Engine {
         }
     }
 
-    func currentInstallFacts() async -> InstallFacts {
-        if let installFacts { return installFacts }
-        let facts = await dependencies.install.collect()
-        installFacts = facts
-        return facts
+    /// The environment requests go to: `AppTransaction`'s once it answered, the build type's until then.
+    func requestEnvironment() -> WireEnvironment {
+        _ = readInstallFacts()
+        return installFacts?.environment ?? dependencies.fallbackEnvironment()
     }
 }
 
 private extension Engine {
+    var currentOwner: StateOwner {
+        StateOwner(profileId: identity.profileId, apiKey: configuration.apiKey)
+    }
+
+    /// What StoreKit says of the install. Only the profile's first registration fixes its install
+    /// date, so only that one waits for `AppTransaction`, and no longer than `installFactsWait`;
+    /// without it the environment is the build type's, and the install date the first launch's.
+    func installFactsForRegistration() async -> InstallFacts {
+        if let installFacts { return installFacts }
+        let reading = readInstallFacts()
+        let fixesInstallDate = configuration.installDate == nil && state.registeredOwner != currentOwner
+        if fixesInstallDate, let facts = await firstResult(within: dependencies.installFactsWait, { await reading.value }) {
+            return facts
+        }
+        return InstallFacts(environment: dependencies.fallbackEnvironment(), originalPurchaseDate: nil)
+    }
+
+    /// `AppTransaction`, asked once a launch, whoever asks first.
+    func readInstallFacts() -> Task<InstallFacts, Never> {
+        if let installFactsRead { return installFactsRead }
+        let task = Task {
+            let facts = await self.dependencies.install.collect()
+            self.installFacts = facts
+            return facts
+        }
+        installFactsRead = task
+        return task
+    }
+
+    /// What a registration the server took changed of what placements' audiences read: the store
+    /// country, the locale, the sign-in and the custom attributes. The launch's first one may have
+    /// changed anything since the last launch.
+    func audienceChange(to body: ProfileBody) -> AudienceChange {
+        guard let previous = deliveredBody, body.storeCountry == previous.storeCountry, body.locale == previous.locale,
+              body.customerUserId == nil
+        else { return .everything }
+        guard let sent = body.customAttributes else { return .none }
+        guard let held = serverCustomAttributes else { return .everything }
+        let changed = Set(held.keys).union(sent.keys).filter { held[$0] != sent[$0] }
+        return changed.isEmpty ? .none : .custom(changed)
+    }
+
+    /// The AdServices token while the server has not had it, unless it keeps the registration
+    /// waiting longer than `tokenWait`: then the next registration carries it.
+    func tokenForRegistration() async -> String? {
+        guard configuration.collectsAppleSearchAdsToken, !state.asaTokenDelivered else { return nil }
+        return await firstResult(within: dependencies.tokenWait) { await self.appleAdsToken() }
+    }
+
     /// What `Analytics.appInstanceID()` gives: 32 hexadecimal characters.
     static func isFirebaseAppInstanceId(_ value: String) -> Bool {
         value.utf8.count == 32 && value.utf8.allSatisfy { (48...57).contains($0) || (65...70).contains($0) || (97...102).contains($0) }
