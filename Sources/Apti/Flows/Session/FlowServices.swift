@@ -86,9 +86,12 @@ package final class FlowServices: Sendable {
     }
 
     func placement(_ key: String, timeout: TimeInterval?) async throws(Apti.FlowError) -> Apti.Placement {
-        guard Self.isValidKey(key) else { throw .invalidPlacement }
-        guard let loaded = await loader.load(key, timeout: timeout) else { throw .unavailable }
-        return Apti.Placement(loaded)
+        guard Self.isValidKey(key) else {
+            log.warning(LogLine.invalidPlacement(key))
+            throw .invalidPlacement
+        }
+        guard let loaded = await load(key, timeout: timeout) else { throw .unavailable }
+        return loaded
     }
 
     /// The products StoreKit returned, by id: a wait of its own, as long as the placement's.
@@ -97,15 +100,22 @@ package final class FlowServices: Sendable {
         var wait = timeout
         if wait == nil { wait = await loader.fetchTimeout() }
         let source = products
-        return await firstResult(within: wait ?? FlowManifest.defaultFetchTimeout) { await source.products(ids) } ?? [:]
+        let found = await firstResult(within: wait ?? FlowManifest.defaultFetchTimeout) { await source.products(ids) } ?? [:]
+        noteMissing(ids, found)
+        return found
     }
 
     func preload(_ keys: [String]) async {
+        if !keys.isEmpty { log.debug("Preloading " + keys.joined(separator: ", ")) }
+        for key in keys where !Self.isValidKey(key) {
+            log.warning(LogLine.invalidPlacement(key))
+        }
         await withTaskGroup(of: Void.self) { group in
             for key in keys where Self.isValidKey(key) {
                 group.addTask {
-                    guard let loaded = await self.loader.load(key, timeout: nil) else { return }
-                    _ = await self.products.products(Apti.Placement(loaded).productIds)
+                    guard let placement = await self.load(key, timeout: nil) else { return }
+                    let ids = placement.productIds
+                    self.noteMissing(ids, await self.products.products(ids))
                 }
             }
         }
@@ -138,10 +148,12 @@ package final class FlowServices: Sendable {
         var all = context?.properties ?? [:]
         all["presentation_id"] = presentationId.map { .string($0.uuidString.lowercased()) }
         all.merge(properties) { _, own in own }
-        events.send(SDKEvent(
+        let event = SDKEvent(
             id: makeUUID(), occurredAt: date ?? now(), name: name, placement: context?.placement,
             flowVersion: context?.flowVersion, screen: screen, properties: all
-        ))
+        )
+        log.debug(LogLine.eventQueued(event))
+        events.send(event)
     }
 }
 
@@ -241,18 +253,15 @@ extension FlowServices {
     /// Buys with the app's handler or, when the SDK buys, with StoreKit; then unlocks and reports.
     /// Sends no events: whoever shows the paywall knows what they are about.
     func purchase(_ product: Apti.Product, handler: (any Apti.PurchaseHandler)?) async -> Apti.PurchaseOutcome {
-        let outcome: Apti.PurchaseOutcome
-        if let handler {
-            outcome = await handler.purchase(product)
-        } else if mode == .sdk {
-            outcome = await store.purchase(product, appAccountToken: current.appAccountToken)
-        } else {
-            log.error("A purchase needs a PurchaseHandler: the configuration says the app buys")
-            return .failed(Apti.FlowError.noPurchaseHandler)
-        }
-        if case .purchased(let signed?) = outcome, case .verified(let transaction) = signed {
-            await current.accept(signed, transaction, isOwn: handler == nil)
-        }
+        let outcome = await buy(product, handler: handler)
+        log.info(LogLine.purchase(of: product.id, outcome))
+        return outcome
+    }
+
+    /// Whether the user gets access from what they bought before.
+    func restore(handler: (any Apti.PurchaseHandler)?) async -> Apti.RestoreOutcome {
+        let outcome = await takeBack(handler: handler)
+        log.info(LogLine.restore(outcome))
         return outcome
     }
 
@@ -270,9 +279,59 @@ extension FlowServices {
         track(ending.name, context, presentationId: shown?.id, properties: ending.properties)
         return outcome
     }
+}
 
-    /// Whether the user gets access from what they bought before.
-    func restore(handler: (any Apti.PurchaseHandler)?) async -> Apti.RestoreOutcome {
+extension FlowServices {
+    /// How long a purchase or a restore waits for the server's word when the device cannot tell
+    /// what the products give.
+    static let serverWait: TimeInterval = 5
+
+    static func isValidKey(_ key: String) -> Bool {
+        (1...64).contains(key.utf8.count) && key.utf8.allSatisfy {
+            (UInt8(ascii: "a")...UInt8(ascii: "z")).contains($0) || (UInt8(ascii: "0")...UInt8(ascii: "9")).contains($0)
+                || $0 == UInt8(ascii: "_")
+        }
+    }
+}
+
+private extension FlowServices {
+    /// The placement with its line in the log; `nil` when nothing can be shown.
+    func load(_ key: String, timeout: TimeInterval?) async -> Apti.Placement? {
+        guard let loaded = await loader.load(key, timeout: timeout) else {
+            log.warning(LogLine.placementUnavailable(key))
+            return nil
+        }
+        let placement = Apti.Placement(loaded)
+        log.info(LogLine.placement(placement, loaded))
+        return placement
+    }
+
+    /// Products a placement or the app asked for that the App Store did not return.
+    func noteMissing(_ ids: [String], _ found: [String: Apti.Product]) {
+        let missing = ids.filter { found[$0] == nil }
+        guard !missing.isEmpty else { return }
+        log.warning(LogLine.missingProducts(missing, of: ids.count))
+    }
+
+    /// The purchase itself, with the app's handler or StoreKit; then unlocks and reports.
+    func buy(_ product: Apti.Product, handler: (any Apti.PurchaseHandler)?) async -> Apti.PurchaseOutcome {
+        let outcome: Apti.PurchaseOutcome
+        if let handler {
+            outcome = await handler.purchase(product)
+        } else if mode == .sdk {
+            outcome = await store.purchase(product, appAccountToken: current.appAccountToken)
+        } else {
+            log.error("A purchase needs a PurchaseHandler: the configuration says the app buys")
+            return .failed(Apti.FlowError.noPurchaseHandler)
+        }
+        if case .purchased(let signed?) = outcome, case .verified(let transaction) = signed {
+            await current.accept(signed, transaction, isOwn: handler == nil)
+        }
+        return outcome
+    }
+
+    /// The restore itself, with the app's handler or StoreKit.
+    func takeBack(handler: (any Apti.PurchaseHandler)?) async -> Apti.RestoreOutcome {
         if let handler {
             let outcome = await handler.restore()
             if case .restored = outcome { await current.engine.reportRestore() }
@@ -293,22 +352,7 @@ extension FlowServices {
         }
         return await current.takeRestored()
     }
-}
 
-extension FlowServices {
-    /// How long a purchase or a restore waits for the server's word when the device cannot tell
-    /// what the products give.
-    static let serverWait: TimeInterval = 5
-
-    static func isValidKey(_ key: String) -> Bool {
-        (1...64).contains(key.utf8.count) && key.utf8.allSatisfy {
-            (UInt8(ascii: "a")...UInt8(ascii: "z")).contains($0) || (UInt8(ascii: "0")...UInt8(ascii: "9")).contains($0)
-                || $0 == UInt8(ascii: "_")
-        }
-    }
-}
-
-private extension FlowServices {
     func askAfterReports() async -> Bool {
         // The first word about a new profile is "nothing": the launch's snapshot goes before it.
         guard await engine.awaitRegistration() else {

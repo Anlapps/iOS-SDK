@@ -154,11 +154,15 @@ private extension EventQueue {
         let result = await transport.send(request)
         switch RetryPolicy.disposition(for: result) {
         case .delivered:
+            var refused: Set<Int> = []
             if case .http(_, let body, _, _) = result,
                let rejected = try? JSONDecoder().decode(EventsReply.self, from: body).rejected, !rejected.isEmpty {
                 let reasons = Set(rejected.map(\.reason)).sorted().joined(separator: ", ")
                 log.warning("The server refused \(rejected.count) events: \(reasons)")
+                refused = Set(rejected.map(\.index))
             }
+            let taken = batch.enumerated().filter { !refused.contains($0.offset) }.map(\.element.event)
+            if !taken.isEmpty { log.info(LogLine.eventsTaken(taken)) }
             return .sent
         case .drop:
             log.error("The server refused a batch of events; it was dropped")
@@ -169,6 +173,7 @@ private extension EventQueue {
             log.error("The server refused access (401 or 403); no events are sent until the next launch")
             return .stop
         case .retry(let hint):
+            log.info(LogLine.eventsWait(batch.count))
             return .waitFor(max(hint ?? 0, settings.retryInterval))
         case .profileNotFound where mayRegister:
             switch await registerAgain(origin.profileId) {

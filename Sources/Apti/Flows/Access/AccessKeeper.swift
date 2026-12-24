@@ -31,6 +31,8 @@ actor AccessKeeper {
     /// Purchases the server was told about and still does not list: its word on the levels stands.
     var settled: Set<String> = []
     var announcement: Task<Void, Never>?
+    /// What the log last said of the access levels.
+    var lastWrittenAccess: String?
     var needsAnnouncement = false
     /// The profile was replaced: nothing is kept or told any more.
     var isStopped = false
@@ -393,6 +395,7 @@ private extension AccessKeeper {
                 let profile = await self.profile()
                 guard !self.isStopped else { break }
                 self.watchEnding(of: profile)
+                self.write(profile)
                 self.announce(profile)
             }
             self.announcement = nil
@@ -415,4 +418,12 @@ private extension AccessKeeper {
 
     static let endingMargin: TimeInterval = 1
     static let longestSleep: TimeInterval = 86_400
+
+    /// The access levels in the log, when they are not what it last said.
+    func write(_ profile: Apti.Profile) {
+        let line = LogLine.access(Array(profile.accessLevels.values))
+        guard line != lastWrittenAccess else { return }
+        lastWrittenAccess = line
+        log.info(line)
+    }
 }

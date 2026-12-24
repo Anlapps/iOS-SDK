@@ -128,6 +128,7 @@ extension Engine {
 
         switch await send(request) {
         case .delivered(let answer):
+            dependencies.log.info(LogLine.profileTaken(sent, tokenSent: sentToken != nil))
             settle(sent, delivered: true, tokenSent: sentToken != nil)
             await onProfileAnswer?(answer)
             isRegistered = true
@@ -154,6 +155,7 @@ extension Engine {
             needsRegistration = true
             return false
         case .gaveUp:
+            dependencies.log.info(LogLine.profileWaits)
             needsRegistration = true
             return false
         }

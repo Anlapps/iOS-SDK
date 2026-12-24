@@ -171,7 +171,7 @@ struct LoaderBench {
 
     func loader(
         profileId: String = testProfileId, canRegister: Bool = true, fallback: URL? = nil,
-        environment: WireEnvironment = .sandbox, unreleased: Bool = false
+        environment: WireEnvironment = .sandbox, unreleased: Bool = false, log: Log = Log(level: .none)
     ) -> PlacementLoader {
         PlacementLoader(
             transport: transport, cdn: cdn, files: files,
@@ -185,7 +185,7 @@ struct LoaderBench {
                 fallbackURL: { fallback },
                 showsUnreleasedFlows: unreleased
             ),
-            now: { [clock] in clock.now }, log: Log(level: .none), retryPause: 0.02
+            now: { [clock] in clock.now }, log: log, retryPause: 0.02
         )
     }
 

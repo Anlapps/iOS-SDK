@@ -34,7 +34,7 @@ It's native, has no dependencies and is built for Swift 6 strict concurrency.
 - **Events by themselves.** Screens, taps, answers, paywalls and purchases of a flow reach apti with no code in the app.
 - **Works next to another purchase SDK too.** Until you turn its own purchases on, apti never buys anything: it doesn't finish transactions, doesn't listen to `Transaction.updates` and doesn't call `AppStore.sync()`.
 - **Nothing gets lost.** Every call returns at once. The work is written to disk first, survives relaunches and is retried until the server answers.
-- **Quiet on the device.** No IDFA and no tracking prompt. API keys, profile ids, transactions and tokens never reach the log. A privacy manifest is included.
+- **Quiet on the device.** No IDFA and no tracking prompt. API keys, profile ids, user ids, transactions, tokens and custom attribute values never reach the log. A privacy manifest is included.
 
 ## Installation
 
@@ -383,6 +383,43 @@ Every `with` returns a changed copy, as in `AdaptyConfiguration`.
 | `with(unreleasedFlows:)` | `false` | whether the sandbox also shows flows published for an SDK that is not released yet; for a build with that SDK, never in production |
 
 The install date is taken in this order: `installDate` from the configuration, then `AppTransaction.originalPurchaseDate` (so shipping the SDK to an app with existing users doesn't look like a wave of new installs), then the first launch with the SDK.
+
+### The log
+
+In a debug build, turn the log up to `.debug`. Each step is then in Xcode's console and in Console.app, subsystem `apti.sdk`, so you can see whether a show was counted without opening the console:
+
+```swift
+var configuration = Apti.Configuration(apiKey: key)
+#if DEBUG
+configuration = configuration.with(logLevel: .debug)
+#endif
+Apti.activate(with: configuration)
+```
+
+| Level | What it adds |
+| --- | --- |
+| `.error` | what was lost: a request the server refused, a body it could not take |
+| `.warning` | what needs a look: a placement that could not be loaded, an invalid placement key, products the App Store did not return, a value over a limit, transactions or events the server refused |
+| `.info` | each step that went through: the activation, the profile and the purchases the server took, what each placement shows and where that came from, the events the server took, each purchase and restore, sign-ins and sign-outs, the access levels when they change, and what waits for the network |
+| `.debug` | each event as it is queued, preloads and the published manifest |
+
+A launch, a paywall and a purchase at `.debug`:
+
+```
+Activated: SDK 0.3.0; the SDK buys and restores
+The server took the profile with custom attributes: adapty_profile_id, firebase_app_instance_id; the Apple Ads token
+Preloading onboarding, main
+The flows' manifest for sandbox was read: 2 placements
+Placement main: a flow, version 5d0a4c0e-2f6b-4d0a-8a43-0e5b6c1d2a90, variant yearly_first, from the server in 140 ms
+Event screen_view in main, screen plans is queued
+Event paywall_shown in main, screen plans is queued
+The server took 2 events: screen_view in main, paywall_shown in main
+Purchase of com.example.pro.yearly: purchased
+The server took 1 transaction of a purchase
+Access: premium until 2027-12-24T10:00:00Z
+```
+
+"The server took … events" means the events are stored and counted. The log never names the key, the profile, the user, a transaction, a token or an attribute's value: to find the profile in the console, print `Apti.profileId` in your own debug code.
 
 ## Moving from an existing integration
 

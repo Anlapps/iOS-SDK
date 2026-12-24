@@ -163,6 +163,11 @@ private extension Engine {
         switch outcome {
         case .delivered(let answer):
             let reply = try? JSONDecoder().decode(TransactionsReply.self, from: answer)
+            let taken = reply?.accepted.count ?? report.items.count
+            if taken > 0 { dependencies.log.info(LogLine.reportTaken(taken, of: report.source)) }
+            if let refused = reply?.rejected, !refused.isEmpty {
+                dependencies.log.warning(LogLine.reportRefused(refused.map(\.code)))
+            }
             state.markReported((reply?.accepted ?? []) + (reply?.rejected.compactMap(\.transactionId) ?? []))
             remove(report)
             await onProfileAnswer?(nil)
@@ -187,7 +192,10 @@ private extension Engine {
             isNetworkDisabled = true
             moveToBack(report)
             return false
-        case .profileNotFound, .gaveUp:
+        case .gaveUp:
+            dependencies.log.info(LogLine.reportsWait)
+            return false
+        case .profileNotFound:
             return false
         }
     }

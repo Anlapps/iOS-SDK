@@ -13,6 +13,7 @@ extension Activation {
             guard let profileId = answered else { return .noAnswer }
             guard profileId != identity.profileId else {
                 await engine.noteSignedIn(customerUserId)
+                activation.currentLog().info("identify: the user takes the device's profile")
                 await activation.services?.userChanged()
                 return nil
             }
@@ -20,10 +21,12 @@ extension Activation {
             // over. Another user was: it stays with them. Only `identify` signs a user in, as on the
             // server: a customer user id the app wrote down with `updateProfile` is a note.
             let previous = await engine.signedInUserId
-            return await activation.move(
+            let error = await activation.move(
                 to: ProfileIdentity(profileId: profileId, firstSeen: identity.firstSeen), configuration, from: engine,
                 userId: customerUserId, isLogout: false, leavesPurchases: previous != nil && previous != customerUserId
             )
+            if error == nil { activation.currentLog().info("identify: the device goes over to the user's profile") }
+            return error
         }
     }
 
@@ -36,10 +39,12 @@ extension Activation {
                 activation.currentLog().info("logout: nobody is signed in; the profile stays")
                 return nil
             }
-            return await activation.move(
+            let error = await activation.move(
                 to: ProfileIdentity(profileId: UUID().uuidString.lowercased(), firstSeen: identity.firstSeen),
                 configuration, from: engine, userId: nil, isLogout: true, leavesPurchases: true
             )
+            if error == nil { activation.currentLog().info("logout: the device goes on with a new profile") }
+            return error
         }
     }
 

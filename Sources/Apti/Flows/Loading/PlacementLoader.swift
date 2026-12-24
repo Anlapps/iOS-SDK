@@ -364,11 +364,13 @@ private extension PlacementLoader {
             }
             files.write(data, named: Self.manifestFile(environment))
             manifests[environment] = ManifestState(content: manifest)
+            log.debug(LogLine.manifestRead(manifest, environment))
         case .missing:
             files.write(MissingManifest(isMissing: true), Self.manifestFile(environment))
             manifests[environment] = ManifestState(isMissing: true)
+            log.info(LogLine.noManifest(environment))
         case .failed:
-            break
+            log.debug("The flows' manifest could not be fetched; the one on the device is used")
         }
     }
 

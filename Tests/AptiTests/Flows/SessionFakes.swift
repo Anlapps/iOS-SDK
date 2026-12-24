@@ -136,18 +136,17 @@ struct ServicesBench {
     init(
         mode: Apti.PurchaseMode = .app, transport: RoutedTransport = RoutedTransport(), store: FakeStore = FakeStore(),
         owned: FakeOwned = FakeOwned(), products: FakeProducts = FakeProducts(), productAccess: [String: String]? = nil,
-        history: FakeHistory = FakeHistory(), clock: TestClock = TestClock()
+        history: FakeHistory = FakeHistory(), clock: TestClock = TestClock(), log: Log = Log(level: .none)
     ) {
         self.transport = transport
         self.clock = clock
-        let engine = makeEngine(transport: engineTransport, history: history, clock: clock)
+        let engine = makeEngine(transport: engineTransport, history: history, clock: clock, log: log)
         self.engine = engine
         let files = FlowFiles(directory: folder.url)
         let context = LoaderEnvironment(
             profileId: testProfileId, apiKey: "pub_t_0", environment: { .sandbox },
             awaitRegistration: { true }, registerAgain: { true }
         )
-        let log = Log(level: .none)
         let now: @Sendable () -> Date = { clock.now }
         services = FlowServices(
             engine: engine, mode: mode,

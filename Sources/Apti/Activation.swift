@@ -44,6 +44,8 @@ final class Activation: Sendable {
     let makeServices: @Sendable (Apti.Configuration, ProfileIdentity, Engine, Activation) -> FlowServices?
     /// Keeps the id of the profile the device goes over to; `false` when the Keychain did not take it.
     let saveProfileId: @Sendable (String) -> Bool
+    /// The log at the configuration's level.
+    let makeLog: @Sendable (Apti.LogLevel) -> Log
     let board = ProfileBoard()
 
     init(
@@ -51,13 +53,15 @@ final class Activation: Sendable {
         resolver: @escaping @Sendable (Apti.Configuration) -> IdentityResolution,
         observesLifecycle: Bool = true,
         makeServices: @escaping @Sendable (Apti.Configuration, ProfileIdentity, Engine, Activation) -> FlowServices? = { _, _, _, _ in nil },
-        saveProfileId: @escaping @Sendable (String) -> Bool = { _ in true }
+        saveProfileId: @escaping @Sendable (String) -> Bool = { _ in true },
+        makeLog: @escaping @Sendable (Apti.LogLevel) -> Log = { Log(level: $0) }
     ) {
         self.makeEngine = makeEngine
         self.resolver = resolver
         self.observesLifecycle = observesLifecycle
         self.makeServices = makeServices
         self.saveProfileId = saveProfileId
+        self.makeLog = makeLog
     }
 
     var services: FlowServices? {
@@ -89,13 +93,14 @@ final class Activation: Sendable {
         let accepted = shared.withLock { shared -> Bool in
             guard case .inactive = shared.phase else { return false }
             shared.phase = .waitingForIdentity(configuration)
-            shared.log = Log(level: configuration.logLevel)
+            shared.log = makeLog(configuration.logLevel)
             return true
         }
         guard accepted else {
             currentLog().warning("Apti.activate was called more than once; the later calls are ignored")
             return
         }
+        currentLog().info(LogLine.activated(configuration.purchaseMode))
         if observesLifecycle {
             observeLifecycle()
         }

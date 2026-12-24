@@ -178,7 +178,8 @@ func makeEngine(
     clock: TestClock? = nil,
     random: Double = 1,
     retryInterval: TimeInterval? = nil,
-    appleAds: FakeAppleAds = FakeAppleAds()
+    appleAds: FakeAppleAds = FakeAppleAds(),
+    log: Log = Log(level: .none)
 ) -> Engine {
     Engine(
         configuration: configuration,
@@ -197,7 +198,7 @@ func makeEngine(
             random: { random },
             registrationDebounce: 0,
             retryInterval: retryInterval,
-            log: Log(level: .none)
+            log: log
         )
     )
 }
@@ -213,6 +214,32 @@ func http(_ status: Int, code: String? = nil, retryAfter: String? = nil, body: S
 }
 
 struct MissingRequest: Error {}
+
+/// Keeps what the SDK writes to its log.
+final class LogRecorder: Sendable {
+    struct Line: Sendable, Equatable {
+        let level: Apti.LogLevel
+        let text: String
+    }
+
+    let recorded = OSAllocatedUnfairLock<[Line]>(initialState: [])
+
+    var lines: [Line] {
+        recorded.withLock { $0 }
+    }
+
+    /// A log at `level` that writes here.
+    func log(_ level: Apti.LogLevel = .debug) -> Log {
+        Log(level: level) { [recorded] level, text in
+            recorded.withLock { $0.append(Line(level: level, text: text)) }
+        }
+    }
+
+    /// The lines at `level` that contain `text`.
+    func lines(_ level: Apti.LogLevel, containing text: String) -> [String] {
+        lines.filter { $0.level == level && $0.text.contains(text) }.map(\.text)
+    }
+}
 
 /// The JSON body of the transport's last request.
 func lastBody(_ transport: FakeTransport) async throws -> [String: Any] {

@@ -4,10 +4,15 @@ import os
 /// The SDK's log. Messages must never carry the API key, the profile id,
 /// a JWS or the Apple Search Ads token.
 struct Log: Sendable {
-    let level: Apti.LogLevel
+    typealias Sink = @Sendable (Apti.LogLevel, String) -> Void
 
-    init(level: Apti.LogLevel) {
+    let level: Apti.LogLevel
+    /// Takes the lines instead of the system log: the tests' recorder.
+    let sink: Sink?
+
+    init(level: Apti.LogLevel, sink: Sink? = nil) {
         self.level = level
+        self.sink = sink
     }
 
     func debug(_ message: @autoclosure () -> String) {
@@ -32,6 +37,10 @@ private extension Log {
 
     func write(_ messageLevel: Apti.LogLevel, _ message: String) {
         guard level != .none, messageLevel >= level else { return }
+        if let sink {
+            sink(messageLevel, message)
+            return
+        }
         switch messageLevel {
         case .debug:
             Self.logger.debug("\(message, privacy: .public)")

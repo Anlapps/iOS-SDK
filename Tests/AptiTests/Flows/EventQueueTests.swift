@@ -11,11 +11,12 @@ struct EventQueueTests {
     let clock = TestClock()
 
     func queue(
-        origin: QueuedEvent.Origin = .test, registerAgain: @escaping @Sendable (String) async -> Bool? = { _ in false }
+        origin: QueuedEvent.Origin = .test, registerAgain: @escaping @Sendable (String) async -> Bool? = { _ in false },
+        log: Log = Log(level: .none)
     ) -> EventQueue {
         EventQueue(
             transport: transport, journal: EventJournal(directory: folder.url), origin: { origin },
-            registerAgain: registerAgain, now: { [clock] in clock.now }, log: Log(level: .none),
+            registerAgain: registerAgain, now: { [clock] in clock.now }, log: log,
             settings: EventQueue.Settings(gatherTime: 0.02, retryInterval: 0.05)
         )
     }

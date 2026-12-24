@@ -17,7 +17,7 @@ final class ActivationProbe: Sendable {
         made.withLock { $0 }
     }
 
-    func makeActivation() -> Activation {
+    func makeActivation(log: Log? = nil) -> Activation {
         Activation(
             makeEngine: { [self] configuration, _ in
                 made.withLock { $0 += 1 }
@@ -26,7 +26,8 @@ final class ActivationProbe: Sendable {
             resolver: { [self] _ in
                 script.withLock { $0.count > 1 ? $0.removeFirst() : $0[0] }
             },
-            observesLifecycle: false
+            observesLifecycle: false,
+            makeLog: { level in log ?? Log(level: level) }
         )
     }
 }

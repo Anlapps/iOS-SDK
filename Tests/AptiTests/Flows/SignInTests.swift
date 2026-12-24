@@ -17,7 +17,7 @@ struct DeviceBench {
 
     init(
         history: [ReportItem] = [], owned: [OwnedProduct] = [], map: [String: String]? = ["p.year": "premium"],
-        keychainTakes: Bool = true, historyWait: TimeInterval = 15
+        keychainTakes: Bool = true, historyWait: TimeInterval = 15, log: Log = Log(level: .none)
     ) {
         let (folder, transport, state, saved) = (folder, transport, state, saved)
         let (items, source) = (FakeHistory(history), FakeOwned(owned))
@@ -29,7 +29,7 @@ struct DeviceBench {
                     transport: transport, store: state, history: items, device: FixedDeviceFacts(),
                     install: FixedInstallFacts(), adServices: FakeAdServices(token: nil), appleAds: FakeAppleAds(),
                     sleep: { _ in }, now: { testNow }, makeUUID: { UUID() }, random: { 1 },
-                    registrationDebounce: 0, retryInterval: nil, log: Log(level: .none), historyWait: historyWait
+                    registrationDebounce: 0, retryInterval: nil, log: log, historyWait: historyWait
                 ))
             },
             resolver: { _ in
@@ -42,7 +42,6 @@ struct DeviceBench {
                     profileId: identity.profileId, apiKey: configuration.apiKey, environment: { .sandbox },
                     awaitRegistration: { await engine.awaitRegistration() }, registerAgain: { await engine.registerAgain() }
                 )
-                let log = Log(level: .none)
                 return FlowServices(
                     engine: engine, mode: .sdk,
                     loader: PlacementLoader(
@@ -66,7 +65,8 @@ struct DeviceBench {
             saveProfileId: { id in
                 if keychainTakes { saved.withLock { $0.append(id) } }
                 return keychainTakes
-            }
+            },
+            makeLog: { _ in log }
         )
     }
 
